@@ -1,50 +1,53 @@
-// Chạy: node src/test/js/workspace.test.js (logic tab thuần, không cần trình duyệt)
-const fs = require('fs'), vm = require('vm'), assert = require('assert');
-const ctx = {}; ctx.globalThis = ctx; ctx.URL = URL; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(require('path').join(__dirname, '../../main/resources/static/js/workspace.js'), 'utf8'), ctx);
-const W = ctx.WorkspaceLogic;
-const base = 'http://localhost:8083/staff/warehouse/receipts';
-let n = 0; const id = () => 'id' + (++n);
+// Chạy: node src/test/js/workspace.test.js
+const fs = require('fs');
+const vm = require('vm');
+const assert = require('assert');
+const path = require('path');
 
-// --- URL
-assert.strictEqual(W.fullOf('/staff/warehouse/products?q=abc#x', base), '/staff/warehouse/products?q=abc');
-assert.strictEqual(W.fullOf('http://localhost:8083/staff/warehouse/stock', base), '/staff/warehouse/stock');
-assert.strictEqual(W.fullOf('http://other:9/x', base), 'http://other:9/x');
-assert.strictEqual(W.pathOf('/staff/warehouse/products?q=abc', base), '/staff/warehouse/products');
-assert.strictEqual(W.titleFrom('Nhập kho – Lapstore'), 'Nhập kho');
-assert.strictEqual(W.titleFrom('Tồn kho - Lapstore Staff'), 'Tồn kho');
-assert.strictEqual(W.titleFrom('Tồn kho'), 'Tồn kho');
+const context = { URL };
+context.globalThis = context;
+vm.createContext(context);
+vm.runInContext(
+  fs.readFileSync(path.join(__dirname, '../../main/resources/static/js/workspace.js'), 'utf8'),
+  context
+);
 
-// --- mở tab: tạo mới, kích hoạt lại tab cũ (giữ nguyên, không tạo trùng)
-let tabs = [];
-let r = W.openTab(tabs, '/staff/warehouse/receipts', 'Nhập kho', base, 3, id, false);
-assert.strictEqual(r.status, 'created'); assert.strictEqual(tabs.length, 1);
-const first = r.activeId;
-r = W.openTab(tabs, '/staff/warehouse/transfers', 'Chuyển kho', base, 3, id, false);
-assert.strictEqual(r.status, 'created'); assert.strictEqual(tabs.length, 2);
-r = W.openTab(tabs, '/staff/warehouse/receipts', 'Nhập kho', base, 3, id, false);
-assert.strictEqual(r.status, 'existing'); assert.strictEqual(r.activeId, first); assert.strictEqual(tabs.length, 2);
-// đổi query của tab cũ chỉ khi navigate = true
-r = W.openTab(tabs, '/staff/warehouse/receipts?x=1', 'Nhập kho', base, 3, id, false);
-assert.strictEqual(tabs[0].url, '/staff/warehouse/receipts');
-r = W.openTab(tabs, '/staff/warehouse/receipts?x=1', 'Nhập kho', base, 3, id, true);
-assert.strictEqual(tabs[0].url, '/staff/warehouse/receipts?x=1');
-// giới hạn số tab
-W.openTab(tabs, '/staff/warehouse/stock', 'Tồn kho', base, 3, id, false);
-r = W.openTab(tabs, '/staff/warehouse/attributes', 'Thuộc tính', base, 3, id, false);
-assert.strictEqual(r.status, 'limit'); assert.strictEqual(tabs.length, 3);
+const state = context.WorkspaceState;
+const base = 'http://localhost:8083/staff/warehouse/products';
 
-// --- đóng tab: chuyển sang tab bên trái; tab đầu thì sang phải; tab không active thì giữ nguyên
-const ids = tabs.map(t => t.id);
-let c = W.closeTab(tabs.slice(), ids[2], ids[2]); assert.strictEqual(c.activeId, ids[1]);
-c = W.closeTab(tabs.slice(), ids[0], ids[0]); assert.strictEqual(c.activeId, ids[1]);
-c = W.closeTab(tabs.slice(), ids[1], ids[2]); assert.strictEqual(c.activeId, ids[1]); assert.strictEqual(c.tabs.length, 2);
-c = W.closeTab([{ id: 'only', url: '/a', title: 'a' }], 'only', 'only'); assert.strictEqual(c.activeId, null);
-// --- tab điều hướng sang trang đã có tab khác -> gộp
-const list = [{ id: 'a', url: '/staff/warehouse/products', title: 'Sản phẩm' }, { id: 'b', url: '/staff/warehouse/products/5', title: 'SP: X' }];
-assert.strictEqual(W.findDuplicateTab(list, list[1], base), null);
-list[1].url = '/staff/warehouse/products?q=abc';          // tab chi tiết bấm "← Danh sách" (có query)
-assert.strictEqual(W.findDuplicateTab(list, list[1], base).id, 'a');
-list[1].url = '/staff/warehouse/products/5/edit';          // sang trang sửa: chưa trùng ai
-assert.strictEqual(W.findDuplicateTab(list, list[1], base), null);
-console.log('OK all workspace.js logic tests passed');
+assert.strictEqual(state.pageKey('/staff/warehouse/products?brand=Acer&page=1#table', base), '/staff/warehouse/products?brand=Acer&page=1');
+assert.strictEqual(
+  state.pageKey('/staff/warehouse/products?page=1&brand=Acer', base),
+  state.pageKey('/staff/warehouse/products?brand=Acer&page=1', base)
+);
+assert.notStrictEqual(
+  state.pageKey('/staff/warehouse/products?page=1', base),
+  state.pageKey('/staff/warehouse/products?page=2', base)
+);
+
+const textField = { tagName: 'INPUT', type: 'search', id: 'advancedSearch', name: '', dataset: { stateKey: 'table-search' } };
+assert.strictEqual(state.controlKey(textField, 3, 1), 'input:search:table-search:1');
+assert.strictEqual(state.isSensitive({ type: 'password', name: 'login' }), true);
+assert.strictEqual(state.isSensitive({ type: 'text', name: 'newPassword' }), true);
+assert.strictEqual(state.isSensitive({ type: 'search', name: 'product' }), false);
+assert.strictEqual(state.isRestorable({ closest: () => null }), true);
+assert.strictEqual(state.isRestorable({ closest: (selector) => selector.includes('form.filter-bar[method="get"]') }), false);
+assert.strictEqual(state.isRestorable({ closest: (selector) => selector.includes('.smart-filter') }), false);
+
+const templatesRoot = path.join(__dirname, '../../main/resources/templates');
+function htmlFiles(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = path.join(directory, entry.name);
+    return entry.isDirectory() ? htmlFiles(fullPath) : entry.name.endsWith('.html') ? [fullPath] : [];
+  });
+}
+for (const file of htmlFiles(templatesRoot)) {
+  const html = fs.readFileSync(file, 'utf8');
+  for (const [, options] of html.matchAll(/<select\b[^>]*\bname="status"[^>]*>([\s\S]*?)<\/select>/g)) {
+    const firstOption = /<option\b([^>]*)>/i.exec(options);
+    assert.ok(firstOption, `${file} status selector should have an initial option`);
+    assert.match(firstOption[1], /\bvalue=""/, `${file} status selector should start unfiltered`);
+  }
+}
+
+console.log('OK all workspace state tests passed');

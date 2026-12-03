@@ -1,6 +1,6 @@
 <html th:replace="~{layout/staff :: layout(~{::title}, ~{::section})}" xmlns:th="http://www.thymeleaf.org">
 <head><title>Nhập kho – Lapstore</title></head>
-<body><section class="max-w-6xl">
+<body><section class="stock-receipt-page">
   <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
     <div><h1 class="page-title">Nhập kho</h1>
       <p class="page-sub">Chọn hoặc tạo sản phẩm, tick thuộc tính (màu, CPU, GPU, RAM, ổ cứng) để sinh các biến thể, rồi nhập giá và serial cho từng biến thể.</p></div>
@@ -28,10 +28,18 @@
 
     <div id="blocks" class="space-y-5"></div>
 
-    <div><button type="button" id="addBlock" class="btn-secondary">+ Thêm sản phẩm</button></div>
+    <div class="receipt-add-product">
+      <div>
+        <p class="receipt-add-product-title">Sản phẩm nhập kho</p>
+        <p class="receipt-add-product-copy">Thêm từng sản phẩm để chọn cấu hình, giá và serial cần nhập.</p>
+      </div>
+      <button type="button" id="addBlock" class="btn-secondary" data-keep-label="true">
+        <svg th:replace="~{fragments/ui :: icon('plus','size-5')}"></svg>Thêm sản phẩm
+      </button>
+    </div>
 
-    <div class="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-white/95 p-4 shadow-lift backdrop-blur">
-      <p class="text-sm"><b id="sumSerials">0</b> máy · <b id="sumRows">0</b> cấu hình có serial
+    <div class="receipt-submit-bar sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3">
+      <p class="receipt-submit-summary"><b id="sumSerials">0</b> máy · <b id="sumRows">0</b> cấu hình có serial
         <span id="dupWarn" class="ml-3 font-medium text-red-600" hidden="hidden"></span></p>
       <button class="btn-primary" type="submit">Xác nhận nhập kho</button>
     </div>
@@ -95,7 +103,7 @@
           <div data-role="chips-cpu" class="mt-1 flex flex-wrap gap-2"></div>
           <div class="mt-2 flex max-w-md gap-2">
             <input class="input-field" data-add="cpu" placeholder="Thêm CPU mới, VD Intel Core i7-1355U" maxlength="100"/>
-            <button type="button" class="btn-secondary btn-sm shrink-0" data-act="addSpec" data-kind="cpu">+ Thêm</button>
+            <button type="button" class="btn-secondary btn-sm shrink-0" data-act="addSpec" data-kind="cpu" data-keep-label="true">+ Thêm</button>
           </div>
         </div>
         <div class="mb-4">
@@ -103,7 +111,7 @@
           <div data-role="chips-gpu" class="mt-1 flex flex-wrap gap-2"></div>
           <div class="mt-2 flex max-w-md gap-2">
             <input class="input-field" data-add="gpu" placeholder="Thêm GPU mới, VD RTX 4060 8GB" maxlength="100"/>
-            <button type="button" class="btn-secondary btn-sm shrink-0" data-act="addSpec" data-kind="gpu">+ Thêm</button>
+            <button type="button" class="btn-secondary btn-sm shrink-0" data-act="addSpec" data-kind="gpu" data-keep-label="true">+ Thêm</button>
           </div>
         </div>
         <div class="mb-4">
@@ -111,7 +119,7 @@
           <div data-role="chips-ram" class="mt-1 flex flex-wrap gap-2"></div>
           <div class="mt-2 flex max-w-md gap-2">
             <input class="input-field" data-add="ram" placeholder="Thêm RAM mới, VD 24 hoặc 24GB" maxlength="100"/>
-            <button type="button" class="btn-secondary btn-sm shrink-0" data-act="addSpec" data-kind="ram">+ Thêm</button>
+            <button type="button" class="btn-secondary btn-sm shrink-0" data-act="addSpec" data-kind="ram" data-keep-label="true">+ Thêm</button>
           </div>
         </div>
         <div class="mb-4">
@@ -119,7 +127,7 @@
           <div data-role="chips-storage" class="mt-1 flex flex-wrap gap-2"></div>
           <div class="mt-2 flex max-w-md gap-2">
             <input class="input-field" data-add="storage" placeholder="Thêm ổ cứng mới, VD 512 hoặc 2TB" maxlength="100"/>
-            <button type="button" class="btn-secondary btn-sm shrink-0" data-act="addSpec" data-kind="storage">+ Thêm</button>
+            <button type="button" class="btn-secondary btn-sm shrink-0" data-act="addSpec" data-kind="storage" data-keep-label="true">+ Thêm</button>
           </div>
         </div>
         <p data-role="specNote" class="mt-2 text-sm"></p>

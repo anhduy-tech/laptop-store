@@ -1,0 +1,36 @@
+<html th:replace="~{layout/staff :: layout(~{::title}, ~{::section})}" xmlns:th="http://www.thymeleaf.org">
+<head><title>Bảo hành – Lapstore</title></head>
+<body><section>
+<div class="mb-6"><h1 class="page-title">Phiếu bảo hành</h1><p class="page-sub">Tiếp nhận → chẩn đoán → sửa chữa → hoàn tất → trả máy.</p></div>
+  <form th:action="@{/staff/sales/warranty}" method="get" class="filter-bar">
+    <div><label class="label" for="status">Trạng thái</label>
+      <select class="input-field w-48" id="status" name="status"><option value="">Tất cả</option>
+        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == status}">RECEIVED</option></select></div>
+    <button class="btn-primary" type="submit">Lọc</button>
+  </form>
+  <th:block th:if="${claims.isEmpty()}"><div th:replace="~{fragments/ui :: empty('Chưa có phiếu bảo hành')}"></div></th:block>
+  <div th:unless="${claims.isEmpty()}" class="table-wrap"><table class="tbl">
+    <thead><tr><th>Phiếu</th><th>Máy</th><th>Khách</th><th>Lỗi</th><th>Bảo hành</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+    <tbody><tr th:each="c : ${claims}">
+      <td class="font-mono font-semibold" th:text="${c.code}">BH2611-0001</td>
+      <td><span th:text="${c.product}">Sản phẩm</span><p class="font-mono text-xs text-slate-500" th:text="${c.serial}">SN</p></td>
+      <td th:text="${c.customerName}">Khách</td>
+      <td class="max-w-xs" th:text="${c.issue}">Lỗi</td>
+      <td><span class="badge" th:classappend="${c.inWarranty} ? 'badge-green' : 'badge-red'" th:text="${c.inWarranty} ? 'Trong hạn' : 'Hết hạn'">x</span></td>
+      <td><span th:replace="~{fragments/ui :: badge(${c.status})}"></span><p class="mt-1 text-xs text-slate-500" th:text="${c.receivedAt}">giờ</p></td>
+      <td>
+        <form th:unless="${c.status == 'RETURNED'}" th:action="@{/staff/sales/warranty/{c}/advance(c=${c.code})}" method="post" class="flex flex-wrap gap-1">
+          <select class="input-field w-40" name="to">
+            <option th:if="${c.status == 'RECEIVED'}" value="DIAGNOSING">Chẩn đoán</option>
+            <option th:if="${c.status == 'DIAGNOSING' or c.status == 'WAITING_PARTS'}" value="REPAIRING">Đang sửa</option>
+            <option th:if="${c.status == 'DIAGNOSING' or c.status == 'REPAIRING'}" value="WAITING_PARTS">Chờ linh kiện</option>
+            <option th:if="${c.status == 'DIAGNOSING' or c.status == 'REPAIRING' or c.status == 'WAITING_PARTS'}" value="DONE">Hoàn tất</option>
+            <option th:if="${c.status == 'RECEIVED' or c.status == 'DIAGNOSING'}" value="REJECTED">Từ chối</option>
+            <option th:if="${c.status == 'DONE' or c.status == 'REJECTED'}" value="RETURNED">Đã trả máy</option></select>
+          <input class="input-field w-44" name="resolution" placeholder="Kết quả (khi hoàn tất/từ chối)"/>
+          <input class="input-field w-28" name="cost" type="number" min="0" step="1000" placeholder="Phí sửa" th:unless="${c.inWarranty}"/>
+          <button class="btn-primary btn-sm" type="submit">Cập nhật</button></form>
+        <span th:if="${c.status == 'RETURNED'}" class="text-xs text-slate-500" th:text="${c.resolution}"></span>
+      </td></tr></tbody>
+  </table></div>
+</section></body></html>

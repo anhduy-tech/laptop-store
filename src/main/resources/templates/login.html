@@ -5,50 +5,75 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}"/>
   <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}"/>
-  <script>try { var savedTheme = document.cookie.match(/(?:^|; )lap_theme=(dark|light)(?:;|$)/); document.documentElement.dataset.theme = savedTheme ? savedTheme[1] : (localStorage.getItem('lap_theme') === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
+  <script>try { var savedTheme = document.cookie.match(/(?:^|; )lap_theme=(dark|light)(?:;|$)/); document.documentElement.dataset.theme = savedTheme ? savedTheme[1] : (localStorage.getItem('lap_theme') || 'light'); } catch (e) {}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin"/>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/theme.css}"/>
   <script>if (window.top !== window.self) { window.top.location.href = window.location.href; }</script>
   <title>Đăng nhập nhân viên – Lapstore</title>
 </head>
-<body class="auth-page grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-<aside class="auth-aside">
-  <div class="relative z-10 flex items-center gap-3 text-xl font-bold">
-    <span class="auth-brand-mark"><svg th:replace="~{fragments/ui :: icon('laptop','size-5')}"></svg></span>Lapstore
-  </div>
-  <div class="auth-aside-content">
-    <p class="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-blue-200">Không gian làm việc</p>
-    <h2 class="text-4xl font-semibold leading-tight tracking-tight xl:text-5xl">Công việc cửa hàng, rõ ràng trong từng bước.</h2>
-    <p class="mt-5 max-w-lg text-base leading-7 text-slate-300">Bán hàng, tư vấn, quản lý kho và theo dõi hoạt động trên cùng một hệ thống.</p>
-    <ul class="mt-8 space-y-4">
-      <li class="auth-feature"><svg th:replace="~{fragments/ui :: icon('check','size-5 text-blue-300')}"></svg> Phân quyền theo vai trò</li>
-      <li class="auth-feature"><svg th:replace="~{fragments/ui :: icon('check','size-5 text-blue-300')}"></svg> Theo dõi từng máy bằng serial</li>
-      <li class="auth-feature"><svg th:replace="~{fragments/ui :: icon('check','size-5 text-blue-300')}"></svg> Lịch sử đơn hàng và giá rõ ràng</li>
-    </ul>
-  </div>
-  <p class="relative z-10 text-sm text-slate-400">Lapstore · Hệ thống quản lý cửa hàng</p>
-</aside>
-<main class="auth-main"><div class="w-full max-w-md">
-  <div class="mb-4 flex justify-end"><button type="button" class="theme-toggle" data-act="toggleTheme" aria-label="Chuyển sáng / tối" title="Chuyển sáng / tối"><svg th:replace="~{fragments/ui :: icon('moon','size-5')}"></svg></button></div>
-  <div class="mb-6 text-center">
-    <p class="text-sm font-semibold text-brand-700">LAPSTORE · NHÂN VIÊN</p>
-    <h1 class="mt-2 text-2xl font-semibold tracking-tight">Đăng nhập tài khoản</h1>
-    <p class="page-sub">Nhập thông tin để tiếp tục vào hệ thống.</p>
-  </div>
-  <form class="auth-panel space-y-4" method="post" th:action="@{${loginUrl ?: '/staff/login'}}">
-    <div th:if="${param.error}" class="alert alert-error !mb-0" role="alert">Sai tên đăng nhập hoặc mật khẩu.</div>
-    <div th:if="${param.logout}" class="alert alert-success !mb-0" role="status">Bạn đã đăng xuất.</div>
-    <div><label class="label" for="username">Tên đăng nhập</label>
-      <input class="input-field" id="username" name="username" autocomplete="username" autofocus="autofocus" required="required"/></div>
-    <div><label class="label" for="password">Mật khẩu</label>
-      <input class="input-field" id="password" name="password" type="password" autocomplete="current-password" required="required"/></div>
-    <button class="btn-primary w-full" type="submit">Đăng nhập</button>
-  </form>
-  <p class="mt-5 text-center text-sm text-slate-500"><a th:href="@{/shop}" class="font-medium hover:text-brand-700">Về trang cửa hàng</a>
-    <span class="px-1 text-slate-300">·</span><a data-path="/admin/login" data-port="8084" th:href="@{/admin/login}" class="font-medium hover:text-brand-700">Cổng quản trị</a></p>
-</div></main>
+<body class="staff-login-page">
+<main class="staff-login-frame">
+  <section class="staff-login-intro" aria-label="Lapstore nhân viên">
+    <div class="staff-login-brand">
+      <span class="staff-login-brand-mark"><svg th:replace="~{fragments/ui :: icon('laptop','size-5')}"></svg></span>
+      <span>Lapstore <strong>Staff</strong></span>
+    </div>
+    <div class="staff-login-intro-copy">
+      <span class="staff-login-kicker"><span class="staff-login-kicker-dot"></span> KHÔNG GIAN LÀM VIỆC</span>
+      <h1>Công việc cửa hàng,<br/>rõ ràng trong <span>từng bước.</span></h1>
+      <p>Bán hàng, tư vấn, quản lý kho và theo dõi hoạt động trên cùng một hệ thống bảo mật.</p>
+      <ul class="staff-login-features">
+        <li><svg th:replace="~{fragments/ui :: icon('check','size-5')}"></svg> Phân quyền theo vai trò</li>
+        <li><svg th:replace="~{fragments/ui :: icon('check','size-5')}"></svg> Theo dõi từng máy bằng serial</li>
+        <li><svg th:replace="~{fragments/ui :: icon('check','size-5')}"></svg> Lịch sử đơn hàng và giá rõ ràng</li>
+      </ul>
+    </div>
+    <div class="staff-login-glass" aria-hidden="true">
+      <span class="staff-login-glass-orbit staff-login-glass-orbit-outer"></span>
+      <span class="staff-login-glass-orbit staff-login-glass-orbit-inner"></span>
+      <span class="staff-login-glass-disc"></span>
+      <span class="staff-login-glass-line"></span>
+    </div>
+    <p class="staff-login-footnote">Lapstore · Hệ thống quản lý cửa hàng</p>
+  </section>
+  <section class="staff-login-panel" aria-labelledby="staff-login-heading">
+    <div class="staff-login-form-wrap">
+      <div class="staff-login-mobile-brand">
+        <span class="staff-login-brand-mark"><svg th:replace="~{fragments/ui :: icon('laptop','size-5')}"></svg></span>
+        <span>Lapstore <strong>Staff</strong></span>
+      </div>
+      <div class="staff-login-theme">
+        <button type="button" class="theme-toggle" data-act="toggleTheme" aria-label="Chuyển sáng / tối" title="Chuyển sáng / tối">
+          <svg th:replace="~{fragments/ui :: icon('moon','size-5')}"></svg>
+        </button>
+      </div>
+      <div class="staff-login-heading">
+        <span class="staff-login-heading-icon"><svg th:replace="~{fragments/ui :: icon('shield','size-5')}"></svg></span>
+        <p class="staff-login-kicker">LAPSTORE · NHÂN VIÊN</p>
+        <h2 id="staff-login-heading">Chào mừng trở lại</h2>
+        <p>Đăng nhập để tiếp tục vào hệ thống.</p>
+      </div>
+      <form class="staff-login-form" method="post" th:action="@{${loginUrl ?: '/staff/login'}}">
+        <div th:if="${param.error}" class="alert alert-error !mb-0" role="alert">Sai tên đăng nhập hoặc mật khẩu.</div>
+        <div th:if="${param.logout}" class="alert alert-success !mb-0" role="status">Bạn đã đăng xuất.</div>
+        <div><label class="label" for="username">Tên đăng nhập</label>
+          <input class="input-field" id="username" name="username" autocomplete="username" placeholder="Nhập tên đăng nhập" autofocus="autofocus" required="required"/></div>
+        <div><label class="label" for="password">Mật khẩu</label>
+          <input class="input-field" id="password" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required="required"/></div>
+        <button class="btn-primary w-full" type="submit">Đăng nhập</button>
+      </form>
+      <div class="staff-login-secure">
+        <svg th:replace="~{fragments/ui :: icon('shield','size-4')}"></svg>
+        <span>Kết nối bảo mật dành riêng cho nhân viên</span>
+      </div>
+      <p class="staff-login-links"><a th:href="@{/shop}" class="font-medium hover:text-brand-700">Về trang cửa hàng</a>
+        <span>·</span><a data-path="/admin/login" data-port="8084" th:href="@{/admin/login}" class="font-medium hover:text-brand-700">Cổng quản trị</a></p>
+    </div>
+  </section>
+</main>
 <script th:src="@{/js/app.js}" defer="defer"></script>
 </body>
 </html>

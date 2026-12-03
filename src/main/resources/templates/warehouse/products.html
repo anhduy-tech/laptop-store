@@ -40,8 +40,8 @@
         <span class="block text-xs text-slate-400" th:text="${r.colorName}">Màu</span></td>
       <td class="text-right"><span th:replace="~{fragments/ui :: money(${r.price})}"></span></td>
       <td class="text-right tabular-nums">
-        <span class="font-semibold" th:text="${r.onHand}">0</span>
-        <span class="text-slate-400"> / <span th:text="${r.held}">0</span></span>
+        <span class="font-semibold" th:text="${r.onHand}" th:attr="data-stock-variant=${r.variantId},data-stock-field='totalOnHand'">0</span>
+        <span class="text-slate-400"> / <span th:text="${r.held}" th:attr="data-stock-variant=${r.variantId},data-stock-field='totalHeld'">0</span></span>
         <span th:if="${r.lowStock()}" class="badge badge-amber ml-1">Sắp hết</span>
       </td>
       <td>
@@ -54,4 +54,5 @@
            th:if="${preview == true or #authorization.expression('hasAuthority(''PRODUCT_MANAGE'')')}">Sửa</a>
       </td></tr></tbody></table></div>
   <div th:replace="~{fragments/ui :: tablefoot(${page}, @{/staff/warehouse/products(q=${q ?: ''},brand=${selectedBrand ?: ''},status=${selectedStatus ?: ''})} + '&amp;')}"></div>
+<script th:src="@{/js/live-stock.js}" data-ws="/staff/warehouse/ws/stock"></script>
 </section></body></html>

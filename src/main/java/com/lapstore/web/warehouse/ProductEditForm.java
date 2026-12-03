@@ -23,9 +23,6 @@ public class ProductEditForm implements java.io.Serializable {
     @Size(max = 4000, message = "Mô tả tối đa 4000 ký tự")
     private String description;
 
-    @Size(max = 255, message = "Đường dẫn ảnh tối đa 255 ký tự")
-    private String thumbnailUrl;
-
     @Pattern(regexp = "ACTIVE|INACTIVE", message = "Trạng thái sản phẩm không hợp lệ")
     private String productStatus;
 
@@ -72,8 +69,6 @@ public class ProductEditForm implements java.io.Serializable {
     public void setReleaseYear(Integer releaseYear) { this.releaseYear = releaseYear; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
-    public String getThumbnailUrl() { return thumbnailUrl; }
-    public void setThumbnailUrl(String thumbnailUrl) { this.thumbnailUrl = thumbnailUrl; }
     public String getProductStatus() { return productStatus; }
     public void setProductStatus(String productStatus) { this.productStatus = productStatus; }
     public String getVariantName() { return variantName; }

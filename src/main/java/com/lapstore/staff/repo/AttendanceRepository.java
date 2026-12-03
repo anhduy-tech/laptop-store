@@ -19,6 +19,9 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
     Optional<Attendance> findFirstByAssignment_Staff_UsernameAndCheckInIsNotNullAndCheckOutIsNullOrderByCheckInDesc(
             String username);
 
+    Optional<Attendance> findFirstByAssignment_Staff_UsernameAndAssignment_WorkDateAndCheckInIsNotNullAndCheckOutIsNull(
+            String username, LocalDate workDate);
+
     boolean existsByAssignment_Staff_UsernameAndCheckInIsNotNullAndCheckOutIsNull(String username);
 
     @Query("""

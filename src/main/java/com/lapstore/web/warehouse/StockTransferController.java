@@ -42,9 +42,9 @@ class StockTransferController {
         return "warehouse/transfer";
     }
 
-    /** Danh sách phiếu chuyển: lọc theo trạng thái, mặc định xem phiếu đang vận chuyển cần nhận. */
+    /** Danh sách phiếu chuyển: không áp dụng trạng thái mặc định; người dùng có thể tự lọc. */
     @GetMapping("/list")
-    String list(@RequestParam(defaultValue = "IN_TRANSIT") String status, @RequestParam(defaultValue = "0") int page,
+    String list(@RequestParam(defaultValue = "") String status, @RequestParam(defaultValue = "0") int page,
             Model model) {
         String st = "IN_TRANSIT".equals(status) || "RECEIVED".equals(status) ? status : null;
         model.addAttribute("page", stock.transfers(st, PageRequest.of(Math.max(page, 0), Pages.SIZE)));

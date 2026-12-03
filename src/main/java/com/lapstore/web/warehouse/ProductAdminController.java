@@ -1,6 +1,11 @@
 package com.lapstore.web.warehouse;
 
+import java.io.IOException;
+import java.util.Objects;
+
 import org.springframework.data.domain.PageRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -10,6 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.lapstore.catalog.dto.ProductEditRequest;
@@ -27,14 +33,17 @@ import jakarta.validation.Valid;
 @Controller
 @RequestMapping("/staff/warehouse/products")
 class ProductAdminController {
+    private static final Logger log = LoggerFactory.getLogger(ProductAdminController.class);
     private static final int PAGE_SIZE = Pages.SIZE;
 
     private final ProductAdminService products;
     private final SpecService specs;
+    private final ProductImageStorage images;
 
-    ProductAdminController(ProductAdminService products, SpecService specs) {
+    ProductAdminController(ProductAdminService products, SpecService specs, ProductImageStorage images) {
         this.products = products;
         this.specs = specs;
+        this.images = images;
     }
 
     @GetMapping
@@ -71,20 +80,64 @@ class ProductAdminController {
 
     @PostMapping("/{variantId}/edit")
     String update(@PathVariable long variantId, @Valid @ModelAttribute("form") ProductEditForm form,
-            BindingResult br, RedirectAttributes ra) {
+            BindingResult br, @RequestParam(required = false) MultipartFile imageFile,
+            @RequestParam(defaultValue = "false") boolean deleteImage, RedirectAttributes ra) {
         String path = "/staff/warehouse/products/" + variantId + "/edit";
         if (br.hasErrors())
             return backToForm(form, FormErrors.of(br), null, path, ra);
+
+        ProductEditView current = products.get(variantId);
+        String oldImageUrl = current.thumbnailUrl();
+        String imageUrl = oldImageUrl;
+        String uploadedImageUrl = null;
+        if (imageFile != null && !imageFile.isEmpty()) {
+            try {
+                uploadedImageUrl = images.store(imageFile);
+                imageUrl = uploadedImageUrl;
+            } catch (BusinessException e) {
+                return backToForm(form, null, e.getMessage(), path, ra);
+            } catch (IOException e) {
+                log.error("Không lưu được ảnh sản phẩm cho variant {}", variantId, e);
+                return backToForm(form, null, "Không lưu được ảnh tải lên. Vui lòng thử lại.", path, ra);
+            }
+        } else if (deleteImage) {
+            imageUrl = null;
+        }
+
         try {
             products.update(variantId, new ProductEditRequest(form.getName(), form.getSeries(), form.getReleaseYear(),
-                    form.getDescription(), form.getThumbnailUrl(), form.getProductStatus(), form.getVariantName(),
+                    form.getDescription(), imageUrl, form.getProductStatus(), form.getVariantName(),
                     form.getCpu(), form.getGpu(), form.getRamGb(), form.getStorageGb(), form.getWarrantyMonths(),
                     form.getLowStockThreshold(), form.getReturnWindowDays(), form.getVariantStatus()));
         } catch (BusinessException e) {
+            deleteUploadedImageAfterFailure(uploadedImageUrl, variantId);
             return backToForm(form, null, e.getMessage(), path, ra);
+        } catch (RuntimeException e) {
+            deleteUploadedImageAfterFailure(uploadedImageUrl, variantId);
+            throw e;
         }
-        ra.addFlashAttribute("success", "Đã cập nhật sản phẩm.");
+        String successMessage = "Đã cập nhật sản phẩm.";
+        if (!Objects.equals(oldImageUrl, imageUrl) && !products.thumbnailUsedByOtherProduct(current.productId(), oldImageUrl)) {
+            try {
+                images.deleteManaged(oldImageUrl);
+            } catch (IOException e) {
+                log.error("Không xóa được ảnh cũ {} của sản phẩm {}", oldImageUrl, current.productId(), e);
+                successMessage += " Không xóa được file ảnh cũ khỏi thư mục hệ thống; vui lòng kiểm tra log.";
+            }
+        }
+        ra.addFlashAttribute("success", successMessage);
         return "redirect:/staff/warehouse/products/" + products.get(variantId).productId();
+    }
+
+    private void deleteUploadedImageAfterFailure(String imageUrl, long variantId) {
+        if (imageUrl == null)
+            return;
+        try {
+            images.deleteManaged(imageUrl);
+        } catch (IOException cleanupError) {
+            log.error("Không dọn được ảnh tải lên {} sau khi cập nhật sản phẩm thất bại (variant {})",
+                    imageUrl, variantId, cleanupError);
+        }
     }
 
     private static String backToForm(ProductEditForm form, java.util.Map<String, String> errors, String error,
@@ -103,7 +156,6 @@ class ProductAdminController {
         f.setSeries(v.series());
         f.setReleaseYear(v.releaseYear());
         f.setDescription(v.description());
-        f.setThumbnailUrl(v.thumbnailUrl());
         f.setProductStatus(v.productStatus());
         f.setVariantName(v.variantName());
         f.setCpu(v.cpu());

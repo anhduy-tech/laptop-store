@@ -6,6 +6,7 @@ import com.lapstore.chat.dto.ChatSessionView;
 import com.lapstore.chat.service.ChatService;
 import com.lapstore.common.exception.BusinessException;
 import com.lapstore.common.web.Text;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,5 +46,25 @@ class ConsultController {
         if (text.length() > MAX_LEN) throw new BusinessException("Tin nhắn tối đa " + MAX_LEN + " ký tự.");
         chat.staffReply(id, text, principal.getName());
         return "redirect:/staff/consult/sessions/" + id;
+    }
+
+    /** Gửi từ trang chat bằng fetch: tin hiện ra cho mọi người qua WebSocket nên không cần chuyển trang. */
+    @PostMapping("/sessions/{id}/messages/async")
+    ResponseEntity<String> sendAsync(@PathVariable long id, @RequestParam String content, Principal principal) {
+        try {
+            String text = Text.blankToNull(content);
+            if (text == null) throw new BusinessException("Tin nhắn không được để trống.");
+            if (text.length() > MAX_LEN) throw new BusinessException("Tin nhắn tối đa " + MAX_LEN + " ký tự.");
+            chat.staffReply(id, text, principal.getName());
+            return ResponseEntity.noContent().build();
+        } catch (BusinessException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/sessions/{id}/close")
+    String close(@PathVariable long id, Principal principal) {
+        chat.close(id, principal.getName());
+        return "redirect:/staff/consult";
     }
 }

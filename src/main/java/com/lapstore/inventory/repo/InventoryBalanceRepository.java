@@ -76,4 +76,12 @@ public interface InventoryBalanceRepository extends JpaRepository<InventoryBalan
 
     List<InventoryBalance> findById_VariantId(Long variantId);
 
+
+    /** [on_hand, held_qty] của một biến thể tại một chi nhánh (rỗng nếu chưa có dòng tồn). */
+    @Query("select b.onHand, b.heldQty from InventoryBalance b where b.id.variantId = :variantId and b.id.branchId = :branchId")
+    List<Object[]> levels(@Param("variantId") Long variantId, @Param("branchId") Long branchId);
+
+    /** [tổng on_hand, tổng held_qty] của một biến thể trên mọi chi nhánh. */
+    @Query("select coalesce(sum(b.onHand), 0), coalesce(sum(b.heldQty), 0) from InventoryBalance b where b.id.variantId = :variantId")
+    List<Object[]> totals(@Param("variantId") Long variantId);
 }

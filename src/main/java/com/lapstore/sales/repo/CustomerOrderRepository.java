@@ -15,6 +15,8 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
 
     boolean existsByOrderCode(String orderCode);
 
+    Optional<CustomerOrder> findByOrderCodeIgnoreCase(String orderCode);
+
     long countByPlacedAtGreaterThanEqualAndPlacedAtLessThanAndStatusNot(
             Instant from, Instant to, String excludedStatus);
 

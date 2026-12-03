@@ -1,74 +1,217 @@
 <html th:replace="~{layout/shop :: layout(~{::title}, ~{::section})}" xmlns:th="http://www.thymeleaf.org">
 <head><title>Laptop chính hãng – Lapstore</title></head>
 <body>
-<section>
-  <div class="hero mb-6">
-    <div class="hero-copy">
-    <p class="hero-kicker"><span class="size-1.5 rounded-full bg-brand-600"></span> Lapstore · Cửa hàng laptop</p>
-    <h2 class="hero-title">Chọn laptop phù hợp, bắt đầu từ nhu cầu của bạn.</h2>
-    <p class="hero-desc">Khám phá các mẫu máy đang kinh doanh, so sánh cấu hình và chọn phiên bản phù hợp.</p>
-    <div class="hero-actions">
-      <a href="#danh-sach" class="btn-primary">Khám phá laptop</a>
-      <a th:href="@{/shop/orders/lookup}" class="btn-secondary">Tra cứu đơn hàng</a>
+<section class="storefront-home">
+  <div class="storefront-wrap store-hero">
+    <div class="store-hero-copy">
+      <p class="store-eyebrow">Lapstore collection · Thiết bị cho mỗi ngày</p>
+      <h1 class="store-hero-title">Công nghệ,<br/><span>chọn đúng cho bạn.</span></h1>
+      <p class="store-hero-desc">Khám phá laptop chính hãng theo nhu cầu, so sánh cấu hình và giá bán thực tế trước khi quyết định.</p>
+      <div class="store-hero-actions">
+        <a href="#danh-sach" class="btn-primary">Khám phá laptop <svg th:replace="~{fragments/ui :: icon('chevron-right','size-4')}"></svg></a>
+        <a th:href="@{/shop/orders/lookup}" class="store-text-link">Theo dõi đơn hàng <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="store-hero-note">Thông tin rõ ràng. Lựa chọn phù hợp. Hỗ trợ tận tâm.</p>
     </div>
-    </div>
-    <aside class="hero-aside" aria-label="Thông tin mua hàng">
-    <span class="hero-visual"><svg th:replace="~{fragments/ui :: icon('laptop','size-7')}"></svg></span>
-    <h3 class="font-semibold text-slate-900">Chọn máy dễ dàng</h3>
-    <p class="mt-2 text-sm leading-6 text-slate-600">Tìm theo tên hoặc hãng, mở từng sản phẩm để xem cấu hình và phiên bản.</p>
-    <p class="hero-proof">Bảo hành tận nơi · Đổi trả 7 ngày · Trả góp 0%</p>
+    <aside class="store-hero-visual" aria-label="Laptop nổi bật">
+      <div class="store-visual-glow"></div>
+      <div class="store-visual-orbit store-visual-orbit-one"></div>
+      <div class="store-visual-orbit store-visual-orbit-two"></div>
+      <div class="store-device-shadow"></div>
+      <div class="store-device-scene" aria-hidden="true">
+        <div class="store-device">
+          <div class="store-device-screen">
+            <div class="store-device-content">
+              <span>LAPSTORE</span>
+              <small>TECHNOLOGY / FOR EVERYDAY</small>
+            </div>
+          </div>
+          <div class="store-device-base"></div>
+        </div>
+      </div>
+      <div class="store-visual-label">LAPTOP ĐANG ĐƯỢC QUAN TÂM</div>
+      <div class="store-visual-caption" th:if="${page != null and !page.content.isEmpty()}">
+        <strong th:text="${page.content[0].name}">Tên laptop</strong>
+        <span th:text="${page.content[0].brand}">Thương hiệu</span>
+      </div>
     </aside>
   </div>
-  <div id="danh-sach" class="catalog-toolbar">
-    <div>
-    <p class="catalog-kicker">Danh mục sản phẩm</p>
-    <h1 class="catalog-title">Tìm chiếc laptop của bạn</h1>
-    <p class="page-sub">Tìm theo tên sản phẩm hoặc lọc theo hãng.</p>
-    </div>
-    <form th:action="@{/shop}" method="get" class="catalog-filters" role="search">
-    <div class="catalog-search">
-      <label class="sr-only" for="shop-search">Tìm laptop theo tên</label>
-      <input id="shop-search" class="input-field pl-10" type="search" name="q" th:value="${q}" placeholder="Tên laptop, dòng máy..."/>
-      <span class="pointer-events-none absolute left-3 top-2.5 text-slate-400"><svg th:replace="~{fragments/ui :: icon('search','size-5')}"></svg></span>
-    </div>
-    <label class="sr-only" for="shop-brand">Lọc theo hãng</label>
-    <select id="shop-brand" name="brand" class="input-field sm:w-44">
-      <option value="">Tất cả hãng</option>
-      <option th:each="b : ${brands}" th:value="${b}" th:text="${b}" th:selected="${b == selectedBrand}">ASUS</option>
-    </select>
-    <button class="btn-primary shrink-0" type="submit">Tìm kiếm</button>
-    </form>
-  </div>
 
-  <th:block th:if="${page == null or page.content.isEmpty()}">
-    <div class="empty">
-    <span class="grid size-12 place-items-center rounded-full bg-slate-100 text-slate-500"><svg th:replace="~{fragments/ui :: icon('search','size-5')}"></svg></span>
-    <p class="mt-2 font-semibold text-slate-800">Không tìm thấy sản phẩm phù hợp</p>
-    <p class="text-sm">Thử đổi từ khóa hoặc chọn một hãng khác.</p>
-    <a th:if="${(q != null and !#strings.isEmpty(q)) or (selectedBrand != null and !#strings.isEmpty(selectedBrand))}"
-       th:href="@{/shop}" class="btn-secondary mt-3">Xóa bộ lọc</a>
-    </div>
-  </th:block>
-
-  <div th:if="${page != null and !page.content.isEmpty()}" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-    <a th:each="p : ${page.content}" th:href="@{/shop/products/{id}(id=${p.id})}" class="card card-hover group flex flex-col overflow-hidden !p-0">
-    <div class="catalog-photo">
-      <span th:if="${p.sale}" class="tag-sale" th:text="${p.sale}">-9%</span>
-      <img th:if="${p.thumbnail}" th:src="${p.thumbnail}" th:alt="${p.name}" class="size-full object-cover"/>
-      <span th:unless="${p.thumbnail}" class="grid size-16 place-items-center bg-white text-slate-300"><svg th:replace="~{fragments/ui :: icon('laptop','!size-9')}"></svg></span>
-    </div>
-    <div class="flex flex-1 flex-col p-4">
-      <span class="text-xs font-semibold uppercase tracking-wider text-brand-700" th:text="${p.brand}">ASUS</span>
-      <h2 class="mt-1 line-clamp-2 min-h-12 font-semibold leading-6 text-slate-900 group-hover:text-brand-700" th:text="${p.name}">Tên sản phẩm</h2>
-      <div class="mt-2 flex flex-wrap gap-1.5"><span th:each="s : ${p.specs}" class="chip" th:text="${s}">i7</span></div>
-      <div class="mt-auto pt-4">
-        <p class="text-xs text-slate-400 line-through" th:if="${p.oldPrice}"><span th:replace="~{fragments/ui :: money(${p.oldPrice})}"></span></p>
-        <p class="mt-1 text-lg font-bold tabular-nums text-slate-900"><span th:replace="~{fragments/ui :: money(${p.price})}"></span></p>
-      </div>
-    </div>
+  <div class="storefront-wrap store-promise-strip" aria-label="Lối tắt mua sắm">
+    <a th:href="@{/shop#danh-sach}" class="store-promise-link">
+      <span class="store-promise-icon"><svg th:replace="~{fragments/ui :: icon('laptop','size-5')}"></svg></span>
+      <span><strong>Khám phá laptop</strong><small>Xem sản phẩm đang bán</small></span>
+    </a>
+    <a th:href="@{/shop/cart}" class="store-promise-link">
+      <span class="store-promise-icon"><svg th:replace="~{fragments/ui :: icon('cart','size-5')}"></svg></span>
+      <span><strong>Đặt hàng trực tuyến</strong><small>Giao tận nơi hoặc nhận tại cửa hàng</small></span>
+    </a>
+    <a th:href="@{/shop/orders/lookup}" class="store-promise-link">
+      <span class="store-promise-icon"><svg th:replace="~{fragments/ui :: icon('search','size-5')}"></svg></span>
+      <span><strong>Tra cứu đơn hàng</strong><small>Xem tiến trình xử lý đơn</small></span>
+    </a>
+    <a th:href="@{/shop/returns}" class="store-promise-link">
+      <span class="store-promise-icon"><svg th:replace="~{fragments/ui :: icon('refresh','size-5')}"></svg></span>
+      <span><strong>Hỗ trợ đổi trả</strong><small>Tra cứu yêu cầu sau mua hàng</small></span>
     </a>
   </div>
-  <th:block th:if="${page != null}"><nav th:replace="~{fragments/ui :: pager(${page}, @{/shop(q=${q ?: ''},brand=${selectedBrand ?: ''})} + '&amp;')}"></nav></th:block>
+
+  <div id="danh-sach" class="storefront-wrap catalog-section">
+    <div class="catalog-toolbar">
+      <div class="catalog-heading">
+        <p class="catalog-kicker">THE COLLECTION</p>
+        <h2 class="catalog-title">Tìm chiếc máy<br/>phù hợp với bạn.</h2>
+        <p class="page-sub">Lọc theo hãng, giá và cấu hình. Chỉ xem máy còn hàng nếu bạn cần mua ngay.</p>
+      </div>
+      <a class="store-text-link catalog-help-link" th:href="@{/shop/warranty}">Xem chính sách bảo hành <span aria-hidden="true">↗</span></a>
+    </div>
+    <form th:action="@{/shop}" method="get" class="catalog-filters" role="search">
+      <div class="catalog-search">
+        <label class="sr-only" for="shop-search">Tìm laptop theo tên</label>
+        <svg th:replace="~{fragments/ui :: icon('search','catalog-search-icon size-5')}"></svg>
+        <input id="shop-search" class="input-field" type="search" name="q" th:value="${q}" placeholder="Tên laptop, dòng máy..."/>
+      </div>
+      <label class="sr-only" for="shop-brand">Lọc theo hãng</label>
+      <select id="shop-brand" name="brand" class="input-field catalog-brand-select">
+        <option value="">Tất cả hãng</option>
+        <option th:each="b : ${brands}" th:value="${b}" th:text="${b}" th:selected="${b == selectedBrand}">ASUS</option>
+      </select>
+      <button class="btn-primary catalog-submit" type="submit"><svg th:replace="~{fragments/ui :: icon('search','size-4')}"></svg>Tìm kiếm</button>
+      <details class="store-filter-details">
+        <summary>Bộ lọc cấu hình &amp; giá</summary>
+        <div class="store-filter-grid">
+          <label><span>Giá từ</span><input class="input-field" type="number" name="minPrice" min="0" step="100000"
+                  th:value="${filter.minPrice}" placeholder="0"/></label>
+          <label><span>Đến giá</span><input class="input-field" type="number" name="maxPrice" min="0" step="100000"
+                  th:value="${filter.maxPrice}" placeholder="Không giới hạn"/></label>
+          <label><span>CPU</span><select class="input-field" name="cpu"><option value="">Mọi CPU</option>
+              <option th:each="option : ${specs.cpus}" th:value="${option.value}" th:text="${option.label}"
+                      th:selected="${option.value == filter.cpu}">CPU</option></select></label>
+          <label><span>GPU</span><select class="input-field" name="gpu"><option value="">Mọi GPU</option>
+              <option th:each="option : ${specs.gpus}" th:value="${option.value}" th:text="${option.label}"
+                      th:selected="${option.value == filter.gpu}">GPU</option></select></label>
+          <label><span>RAM</span><select class="input-field" name="ramGb"><option value="">Mọi dung lượng</option>
+              <option th:each="option : ${specs.rams}" th:value="${option.value}" th:text="${option.label}"
+                      th:selected="${filter.ramGb != null and option.value == filter.ramGb.toString()}">RAM</option></select></label>
+          <label><span>Ổ cứng</span><select class="input-field" name="storageGb"><option value="">Mọi dung lượng</option>
+              <option th:each="option : ${specs.storages}" th:value="${option.value}" th:text="${option.label}"
+                      th:selected="${filter.storageGb != null and option.value == filter.storageGb.toString()}">SSD</option></select></label>
+          <label class="store-stock-filter"><input type="checkbox" name="inStock" value="true" th:checked="${filter.inStock}"/>
+            <span>Chỉ xem máy còn hàng</span></label>
+          <button class="btn-secondary" type="submit">Áp dụng bộ lọc</button>
+        </div>
+      </details>
+    </form>
+
+    <div class="catalog-result-row" th:if="${page != null}">
+      <p><strong th:text="${page.totalElements}">12</strong> laptop đang được bán</p>
+      <a th:if="${(q != null and !#strings.isEmpty(q)) or (selectedBrand != null and !#strings.isEmpty(selectedBrand)) or filter.minPrice != null or filter.maxPrice != null or filter.cpu != null or filter.gpu != null or filter.ramGb != null or filter.storageGb != null or filter.inStock}"
+         th:href="@{/shop}" class="catalog-clear">Xóa bộ lọc</a>
+    </div>
+
+    <th:block th:if="${page == null or page.content.isEmpty()}">
+      <div class="empty">
+        <span class="grid size-12 place-items-center rounded-full bg-slate-100 text-slate-500"><svg th:replace="~{fragments/ui :: icon('search','size-5')}"></svg></span>
+        <p class="mt-2 font-semibold text-slate-800">Không tìm thấy sản phẩm phù hợp</p>
+        <p class="text-sm">Thử đổi từ khóa hoặc chọn một hãng khác.</p>
+        <a th:if="${(q != null and !#strings.isEmpty(q)) or (selectedBrand != null and !#strings.isEmpty(selectedBrand)) or filter.minPrice != null or filter.maxPrice != null or filter.cpu != null or filter.gpu != null or filter.ramGb != null or filter.storageGb != null or filter.inStock}"
+           th:href="@{/shop}" class="btn-secondary mt-3">Xóa bộ lọc</a>
+      </div>
+    </th:block>
+
+    <div th:if="${page != null and !page.content.isEmpty()}" class="store-product-grid">
+      <a th:each="p : ${page.content}" th:href="@{/shop/products/{id}(id=${p.id})}" class="store-product-card group">
+      <div class="catalog-photo">
+        <span th:if="${p.sale}" class="tag-sale" th:text="${p.sale}">-9%</span>
+        <img th:if="${p.thumbnail}" th:src="${p.thumbnail}" th:alt="${p.name}" class="size-full object-cover"/>
+        <div th:unless="${p.thumbnail}" class="store-laptop-placeholder" data-laptop-placeholder
+             th:attr="data-product-name=${p.name},data-color-name=${p.colorName},data-color-hex=${p.colorHex}">
+          <div class="store-placeholder-scene store-placeholder-card">
+            <div class="store-placeholder-device">
+              <div class="store-device-screen"><div class="store-device-content">
+                <span th:text="${p.brand}">LAPSTORE</span><small th:text="${p.name}">Laptop chính hãng</small>
+              </div></div>
+              <div class="store-device-base"></div>
+            </div>
+          </div>
+        </div>
+        <span class="store-product-view">Xem chi tiết <svg th:replace="~{fragments/ui :: icon('chevron-right','size-4')}"></svg></span>
+      </div>
+      <div class="store-product-info">
+        <div class="store-product-meta"><span class="store-product-brand" th:text="${p.brand}">ASUS</span><span class="store-product-original" th:if="${p.oldPrice}"><span th:replace="~{fragments/ui :: money(${p.oldPrice})}"></span></span></div>
+        <h3 class="store-product-name" th:text="${p.name}">Tên sản phẩm</h3>
+        <div class="store-product-specs"><span th:each="s : ${p.specs}" class="chip" th:text="${s}">i7</span></div>
+        <div class="store-product-bottom">
+          <p class="store-product-price"><span th:replace="~{fragments/ui :: money(${p.price})}"></span></p>
+          <span class="store-product-arrow" aria-hidden="true"><svg th:replace="~{fragments/ui :: icon('chevron-right','size-4')}"></svg></span>
+        </div>
+      </div>
+      </a>
+    </div>
+
+    <th:block th:if="${page != null}"><nav th:replace="~{fragments/ui :: pager(${page}, ${pagerBase})}"></nav></th:block>
+  </div>
+
+  <section id="uu-dai" class="storefront-promo">
+    <div class="storefront-wrap storefront-promo-grid">
+      <div>
+        <p class="store-eyebrow">MUA SẮM AN TÂM</p>
+        <h2>Chọn cách nhận hàng phù hợp với bạn.</h2>
+        <p>Đặt hàng trực tuyến, chọn giao tận nơi với phí cố định 30.000₫ hoặc nhận miễn phí tại chi nhánh còn đủ hàng.</p>
+        <a th:href="@{/shop/cart}" class="btn-primary">Đến giỏ hàng <svg th:replace="~{fragments/ui :: icon('chevron-right','size-4')}"></svg></a>
+      </div>
+      <div class="storefront-promo-card">
+        <span class="storefront-promo-label">LAPSTORE / YOUR ORDER</span>
+        <strong>Giao tận nơi<br/><span>30.000₫</span></strong>
+        <div><span>NHẬN TẠI CỬA HÀNG</span><b>MIỄN PHÍ</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="dich-vu" class="storefront-wrap storefront-services">
+    <div class="storefront-section-head">
+      <div>
+        <p class="catalog-kicker">THE LAPSTORE STANDARD</p>
+        <h2>Dịch vụ tốt<br/>là một phần sản phẩm.</h2>
+        <p>Từ lúc chọn máy đến sau khi nhận hàng, mọi thông tin đều cần rõ ràng và dễ tra cứu.</p>
+      </div>
+    </div>
+    <div class="storefront-feature-grid">
+      <a th:href="@{/shop/warranty}" class="storefront-feature">
+        <span class="storefront-feature-icon"><svg th:replace="~{fragments/ui :: icon('shield','size-5')}"></svg></span>
+        <strong>Bảo hành rõ ràng</strong><span>Tra cứu chính sách và thông tin hỗ trợ.</span>
+      </a>
+      <a th:href="@{/shop/returns}" class="storefront-feature">
+        <span class="storefront-feature-icon"><svg th:replace="~{fragments/ui :: icon('refresh','size-5')}"></svg></span>
+        <strong>Đổi trả thuận tiện</strong><span>Theo dõi yêu cầu đổi trả theo đơn hàng.</span>
+      </a>
+      <a th:href="@{/shop/orders/lookup}" class="storefront-feature">
+        <span class="storefront-feature-icon"><svg th:replace="~{fragments/ui :: icon('search','size-5')}"></svg></span>
+        <strong>Theo dõi đơn hàng</strong><span>Xem trạng thái và lịch sử xử lý.</span>
+      </a>
+      <a th:href="@{/shop/cart}" class="storefront-feature">
+        <span class="storefront-feature-icon"><svg th:replace="~{fragments/ui :: icon('cash','size-5')}"></svg></span>
+        <strong>Thanh toán linh hoạt</strong><span>Chọn COD hoặc ngân hàng mô phỏng khi đặt hàng.</span>
+      </a>
+    </div>
+  </section>
+
+  <section id="ve-lapstore" class="storefront-wrap storefront-editorial">
+    <div class="storefront-editorial-copy">
+      <p class="catalog-kicker">LESS, BUT BETTER</p>
+      <h2>Chỉ giữ lại những gì thực sự cần thiết.</h2>
+      <p>Lapstore giúp bạn chọn thiết bị bằng thông tin sản phẩm, giá bán và cấu hình thực tế — không phải những lời hứa mơ hồ.</p>
+      <a th:href="@{/shop}" class="store-text-link">Khám phá sản phẩm đang bán <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="storefront-editorial-visual">
+      <div class="store-device store-device-editorial" aria-hidden="true">
+        <div class="store-device-screen">
+          <div class="store-device-content"><span>L.</span></div>
+        </div>
+        <div class="store-device-base"></div>
+      </div>
+    </div>
+  </section>
 </section>
 </body>
 </html>

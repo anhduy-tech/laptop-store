@@ -1,32 +1,42 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" th:fragment="layout (title, content)"
-      data-layout="sidebar" data-collapsed="0" th:attr="data-workspace=${preview == true ? 'off' : 'on'}">
+      data-layout="sidebar" data-collapsed="0">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}"/>
   <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}"/>
-  <!-- Chạy sớm để không bị nháy bố cục: trang nằm trong tab (iframe) thì bỏ khung; ngược lại nạp bố cục đã chọn -->
+  <!-- Khung nhân viên luôn dùng sidebar; trạng thái thu gọn và giao diện được giữ trên trình duyệt. -->
   <script>
     (function () {
       var d = document.documentElement;
       try {
         var savedTheme = document.cookie.match(/(?:^|; )lap_theme=(dark|light)(?:;|$)/);
-        d.dataset.theme = savedTheme ? savedTheme[1] : (localStorage.getItem('lap_theme') === 'dark' ? 'dark' : 'light');
-        if (window.self !== window.top) { d.classList.add('embedded'); return; }
-        d.dataset.layout = localStorage.getItem('lap_layout') === 'topmenu' ? 'topmenu' : 'sidebar';
+        d.dataset.theme = savedTheme ? savedTheme[1] : (localStorage.getItem('lap_theme') || 'light');
+        d.dataset.layout = 'sidebar';
         d.dataset.collapsed = localStorage.getItem('lap_collapsed') === '1' ? '1' : '0';
-      } catch (e) { /* giữ mặc định */ }
+      } catch (e) { d.dataset.layout = 'sidebar'; }
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin"/>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/theme.css}"/>
   <title th:replace="${title}">Lapstore Staff</title>
 </head>
 <!-- Controller cần set model "nav": sales | consult | warehouse | admin (để dựng menu và tô sáng) -->
 <body th:attr="data-home=${nav == 'admin' ? '/admin' : (nav == 'sales' ? '/staff/sales' : (nav == 'consult' ? '/staff/consult' : '/staff/warehouse'))}">
+<div class="workspace-background-art" aria-hidden="true">
+  <div class="workspace-glass-scene">
+    <span class="workspace-glass-arch workspace-glass-arch-left"></span>
+    <span class="workspace-glass-arch workspace-glass-arch-right"></span>
+    <span class="workspace-glass-floor"></span>
+    <span class="workspace-glass-panel workspace-glass-panel-back"></span>
+    <span class="workspace-glass-panel workspace-glass-panel-front"></span>
+    <span class="workspace-glass-sphere"></span>
+  </div>
+</div>
 <div class="app-shell">
 <aside id="appNav" class="app-nav">
   <a th:href="@{/}" class="app-brand">
@@ -38,71 +48,82 @@
        th:text="${nav == 'sales' ? 'Bán hàng' : (nav == 'consult' ? 'Tư vấn' : (nav == 'warehouse' ? 'Kho &amp; khuyến mãi' : (nav == 'admin' ? 'Quản trị' : 'Nhân viên')))}">Nhân viên</p>
     <nav class="nav-group">
     <th:block th:if="${nav == 'sales'}">
-      <a th:href="@{/staff/sales/counter}" class="nav-link" data-tab="true" title="Bán tại quầy" th:classappend="${#strings.startsWith(navPath, '/staff/sales/counter')} ? 'nav-active'"
+      <a th:href="@{/staff/sales/counter}" class="nav-link" title="Bán tại quầy" th:classappend="${#strings.startsWith(navPath, '/staff/sales/counter')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''ORDER_COUNTER_CREATE'')')}">
         <svg th:replace="~{fragments/ui :: icon('cash','size-5')}"></svg><span class="nav-label">Bán tại quầy</span></a>
-      <a th:href="@{/staff/sales/orders}" class="nav-link" data-tab="true" title="Đơn hàng" th:classappend="${#strings.startsWith(navPath, '/staff/sales/orders')} ? 'nav-active'"
+      <a th:href="@{/staff/sales/orders}" class="nav-link" title="Đơn hàng" th:classappend="${#strings.startsWith(navPath, '/staff/sales/orders')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''ORDER_FULFILL'')')}">
         <svg th:replace="~{fragments/ui :: icon('list','size-5')}"></svg><span class="nav-label">Đơn hàng</span></a>
+      <a th:href="@{/staff/sales/returns}" class="nav-link" title="Đổi trả" th:classappend="${#strings.startsWith(navPath, '/staff/sales/returns')} ? 'nav-active'"
+         th:if="${preview == true or #authorization.expression('hasAuthority(''ORDER_FULFILL'')')}">
+        <svg th:replace="~{fragments/ui :: icon('refresh','size-5')}"></svg><span class="nav-label">Đổi trả</span></a>
+      <a th:href="@{/staff/sales/warranty}" class="nav-link" title="Bảo hành" th:classappend="${#strings.startsWith(navPath, '/staff/sales/warranty')} ? 'nav-active'"
+         th:if="${preview == true or #authorization.expression('hasAuthority(''ORDER_FULFILL'')')}">
+        <svg th:replace="~{fragments/ui :: icon('shield','size-5')}"></svg><span class="nav-label">Bảo hành</span></a>
     </th:block>
     <th:block th:if="${nav == 'consult'}">
-      <a th:href="@{/staff/consult}" class="nav-link" data-tab="true" title="Phiên tư vấn" th:classappend="${#strings.startsWith(navPath, '/staff/consult')} ? 'nav-active'"
+      <a th:href="@{/staff/consult}" class="nav-link" title="Phiên tư vấn" th:classappend="${#strings.startsWith(navPath, '/staff/consult')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''CHAT_REPLY'')')}">
         <svg th:replace="~{fragments/ui :: icon('chat','size-5')}"></svg><span class="nav-label">Phiên tư vấn</span></a>
     </th:block>
     <th:block th:if="${nav == 'warehouse'}">
-      <a th:href="@{/staff/warehouse}" class="nav-link" data-tab="true" data-exact="true" title="Tổng quan" th:classappend="${navPath == '/staff/warehouse' or navPath == '/staff/warehouse/'} ? 'nav-active'">
+      <a th:href="@{/staff/warehouse}" class="nav-link" title="Tổng quan" th:classappend="${navPath == '/staff/warehouse' or navPath == '/staff/warehouse/'} ? 'nav-active'">
         <svg th:replace="~{fragments/ui :: icon('grid','size-5')}"></svg><span class="nav-label">Tổng quan</span></a>
-      <a th:href="@{/staff/warehouse/products}" class="nav-link" data-tab="true" title="Sản phẩm" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/products')} ? 'nav-active'">
+      <p class="nav-subsection">Sản phẩm &amp; danh mục</p>
+      <a th:href="@{/staff/warehouse/products}" class="nav-link" title="Sản phẩm" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/products')} ? 'nav-active'">
         <svg th:replace="~{fragments/ui :: icon('laptop','size-5')}"></svg><span class="nav-label">Sản phẩm</span></a>
-      <a th:href="@{/staff/warehouse/stock}" class="nav-link" data-tab="true" title="Tồn kho" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/stock')} ? 'nav-active'"
-         th:if="${preview == true or #authorization.expression('hasAuthority(''PORTAL_WAREHOUSE'')')}">
-        <svg th:replace="~{fragments/ui :: icon('list','size-5')}"></svg><span class="nav-label">Tồn kho</span></a>
-      <a th:href="@{/staff/warehouse/serials}" class="nav-link" data-tab="true" title="Tra cứu serial" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/serials') or #strings.startsWith(navPath, '/staff/warehouse/search')} ? 'nav-active'"
-         th:if="${preview == true or #authorization.expression('hasAuthority(''PORTAL_WAREHOUSE'')')}">
-        <svg th:replace="~{fragments/ui :: icon('search','size-5')}"></svg><span class="nav-label">Tra cứu serial</span></a>
-      <a th:href="@{/staff/warehouse/attributes}" class="nav-link" data-tab="true" title="Thuộc tính" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/attributes')} ? 'nav-active'"
+      <a th:href="@{/staff/warehouse/attributes}" class="nav-link" title="Thuộc tính" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/attributes')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''PORTAL_WAREHOUSE'')')}">
         <svg th:replace="~{fragments/ui :: icon('tag','size-5')}"></svg><span class="nav-label">Thuộc tính</span></a>
-      <a th:href="@{/staff/warehouse/stocktakes}" class="nav-link" data-tab="true" title="Kiểm kê" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/stocktakes')} ? 'nav-active'"
+      <p class="nav-subsection"
+         th:if="${preview == true or #authorization.expression('hasAnyAuthority(''PORTAL_WAREHOUSE'', ''STOCK_RECEIVE'', ''STOCK_TRANSFER'')')}">Vận hành kho</p>
+      <a th:href="@{/staff/warehouse/stock}" class="nav-link" title="Tồn kho" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/stock')} ? 'nav-active'"
+         th:if="${preview == true or #authorization.expression('hasAuthority(''PORTAL_WAREHOUSE'')')}">
+        <svg th:replace="~{fragments/ui :: icon('list','size-5')}"></svg><span class="nav-label">Tồn kho</span></a>
+      <a th:href="@{/staff/warehouse/serials}" class="nav-link" title="Tra cứu serial" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/serials') or #strings.startsWith(navPath, '/staff/warehouse/search')} ? 'nav-active'"
+         th:if="${preview == true or #authorization.expression('hasAuthority(''PORTAL_WAREHOUSE'')')}">
+        <svg th:replace="~{fragments/ui :: icon('search','size-5')}"></svg><span class="nav-label">Tra cứu serial</span></a>
+      <a th:href="@{/staff/warehouse/stocktakes}" class="nav-link" title="Kiểm kê" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/stocktakes')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''PORTAL_WAREHOUSE'')')}">
         <svg th:replace="~{fragments/ui :: icon('check','size-5')}"></svg><span class="nav-label">Kiểm kê</span></a>
-      <a th:href="@{/staff/warehouse/receipts}" class="nav-link" data-tab="true" title="Nhập kho" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/receipts')} ? 'nav-active'"
+      <a th:href="@{/staff/warehouse/receipts}" class="nav-link" title="Nhập kho" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/receipts')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''STOCK_RECEIVE'')')}">
         <svg th:replace="~{fragments/ui :: icon('box','size-5')}"></svg><span class="nav-label">Nhập kho</span></a>
-      <a th:href="@{/staff/warehouse/transfers}" class="nav-link" data-tab="true" data-exact="true" title="Chuyển kho" th:classappend="${navPath == '/staff/warehouse/transfers'} ? 'nav-active'"
+      <a th:href="@{/staff/warehouse/transfers}" class="nav-link" title="Chuyển kho" th:classappend="${navPath == '/staff/warehouse/transfers'} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''STOCK_TRANSFER'')')}">
         <svg th:replace="~{fragments/ui :: icon('swap','size-5')}"></svg><span class="nav-label">Chuyển kho</span></a>
-      <a th:href="@{/staff/warehouse/transfers/list}" class="nav-link" data-tab="true" data-prefix="/staff/warehouse/transfers/" title="Phiếu chuyển / nhận hàng"
+      <a th:href="@{/staff/warehouse/transfers/list}" class="nav-link" title="Phiếu chuyển / nhận hàng"
          th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/transfers/')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''PORTAL_WAREHOUSE'')')}">
         <svg th:replace="~{fragments/ui :: icon('inbox','size-5')}"></svg><span class="nav-label">Phiếu chuyển</span></a>
-      <a th:href="@{/staff/warehouse/campaigns}" class="nav-link" data-tab="true" title="Campaign &amp; voucher" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/campaigns')} ? 'nav-active'"
+      <p class="nav-subsection"
+         th:if="${preview == true or #authorization.expression('hasAnyAuthority(''CAMPAIGN_MANAGE'', ''PRICE_PROPOSE'')')}">Giá &amp; khuyến mãi</p>
+      <a th:href="@{/staff/warehouse/campaigns}" class="nav-link" title="Campaign &amp; voucher" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/campaigns')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''CAMPAIGN_MANAGE'')')}">
         <svg th:replace="~{fragments/ui :: icon('tag','size-5')}"></svg><span class="nav-label">Campaign &amp; voucher</span></a>
-      <a th:href="@{/staff/warehouse/prices}" class="nav-link" data-tab="true" title="Đề xuất giá" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/prices')} ? 'nav-active'"
+      <a th:href="@{/staff/warehouse/prices}" class="nav-link" title="Đề xuất giá" th:classappend="${#strings.startsWith(navPath, '/staff/warehouse/prices')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''PRICE_PROPOSE'')')}">
         <svg th:replace="~{fragments/ui :: icon('cash','size-5')}"></svg><span class="nav-label">Đề xuất giá</span></a>
     </th:block>
     <th:block th:if="${nav == 'admin'}">
-      <a th:href="@{/admin}" class="nav-link" data-tab="true" data-exact="true" title="Dashboard" th:classappend="${navPath == '/admin' or navPath == '/admin/'} ? 'nav-active'">
+      <a th:href="@{/admin}" class="nav-link" title="Dashboard" th:classappend="${navPath == '/admin' or navPath == '/admin/'} ? 'nav-active'">
         <svg th:replace="~{fragments/ui :: icon('grid','size-5')}"></svg><span class="nav-label">Dashboard</span></a>
-      <a th:href="@{/admin/users}" class="nav-link" data-tab="true" title="Nhân viên" th:classappend="${#strings.startsWith(navPath, '/admin/users')} ? 'nav-active'"
+      <a th:href="@{/admin/users}" class="nav-link" title="Nhân viên" th:classappend="${#strings.startsWith(navPath, '/admin/users')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''USER_MANAGE'')')}">
         <svg th:replace="~{fragments/ui :: icon('users','size-5')}"></svg><span class="nav-label">Nhân viên</span></a>
-      <a th:href="@{/admin/shifts}" class="nav-link" data-tab="true" title="Xếp ca" th:classappend="${#strings.startsWith(navPath, '/admin/shifts')} ? 'nav-active'"
+      <a th:href="@{/admin/shifts}" class="nav-link" title="Xếp ca" th:classappend="${#strings.startsWith(navPath, '/admin/shifts')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''SHIFT_MANAGE'')')}">
         <svg th:replace="~{fragments/ui :: icon('calendar','size-5')}"></svg><span class="nav-label">Xếp ca</span></a>
-      <a th:href="@{/admin/prices}" class="nav-link" data-tab="true" title="Duyệt giá" th:classappend="${#strings.startsWith(navPath, '/admin/prices')} ? 'nav-active'"
+      <a th:href="@{/admin/prices}" class="nav-link" title="Duyệt giá" th:classappend="${#strings.startsWith(navPath, '/admin/prices')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''PRICE_APPROVE'')')}">
         <svg th:replace="~{fragments/ui :: icon('tag','size-5')}"></svg><span class="nav-label">Duyệt giá</span></a>
-      <a th:href="@{/admin/reports}" class="nav-link" data-tab="true" title="Báo cáo" th:classappend="${#strings.startsWith(navPath, '/admin/reports')} ? 'nav-active'"
+      <a th:href="@{/admin/reports}" class="nav-link" title="Báo cáo" th:classappend="${#strings.startsWith(navPath, '/admin/reports')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''REPORT_VIEW'')')}">
         <svg th:replace="~{fragments/ui :: icon('chart','size-5')}"></svg><span class="nav-label">Báo cáo</span></a>
     </th:block>
     </nav>
     <nav class="nav-group" th:if="${nav != 'admin' and (preview == true or #authorization.expression('hasAnyAuthority(''PORTAL_SALES'', ''PORTAL_CONSULT'', ''PORTAL_WAREHOUSE'')'))}">
-      <a th:href="@{/staff/attendance}" class="nav-link" data-tab="true" title="Giao ca &amp; chấm công"
+      <a th:href="@{/staff/attendance}" class="nav-link" title="Giao ca &amp; chấm công"
          th:classappend="${#strings.startsWith(navPath, '/staff/attendance')} ? 'nav-active'">
         <svg th:replace="~{fragments/ui :: icon('calendar','size-5')}"></svg><span class="nav-label">Giao ca &amp; chấm công</span></a>
     </nav>
@@ -127,30 +148,23 @@
       <span class="nav-avatar" th:text="${#strings.toUpperCase(#strings.substring(uname, 0, 1))}">N</span>
       <span class="nav-user-name truncate" th:text="${uname}">Nhân viên</span>
     </div>
-    <button type="button" class="nav-link nav-collapse" data-act="toggleCollapse" title="Thu gọn / mở rộng menu">
-      <svg th:replace="~{fragments/ui :: icon('chevron-left','size-5 collapse-icon')}"></svg><span class="nav-label">Thu gọn menu</span></button>
-    <button type="button" class="nav-link" data-act="openSettings" title="Cài đặt giao diện">
-      <svg th:replace="~{fragments/ui :: icon('sliders','size-5')}"></svg><span class="nav-label">Cài đặt</span></button>
-    <button type="button" class="nav-link" data-act="toggleTheme" title="Chuyển sáng / tối">
-      <svg th:replace="~{fragments/ui :: icon('moon','size-5')}"></svg><span class="nav-label theme-label">Giao diện tối</span></button>
-    <form th:action="@{${nav == 'admin' ? '/admin/logout' : '/staff/logout'}}" method="post">
-      <button type="submit" class="nav-link w-full cursor-pointer" title="Đăng xuất">
-        <svg th:replace="~{fragments/ui :: icon('logout','size-5')}"></svg><span class="nav-label">Đăng xuất</span></button>
-    </form>
   </div>
 </aside>
 <div class="app-backdrop" id="navBackdrop"></div>
 
 <div class="app-main">
-  <div class="app-tabs">
+  <div class="workspace-toolbar">
     <button type="button" id="navToggle" class="app-icon-btn" aria-label="Mở hoặc đóng menu" title="Mở/đóng menu">
       <svg th:replace="~{fragments/ui :: icon('list','size-5')}"></svg></button>
-    <div id="tabStrip" class="tab-strip" role="tablist" aria-label="Các tab đang mở"></div>
-    <form id="quickSearch" class="tab-search" data-open="false" th:if="${nav == 'warehouse'}" th:action="@{/staff/warehouse/search}" method="get" role="search">
-      <input class="search-input" type="search" name="q" placeholder="Tìm sản phẩm, SKU, serial..." aria-label="Tìm theo tên sản phẩm, SKU hoặc serial" tabindex="-1" autocomplete="off"/>
-      <button type="button" class="app-icon-btn search-toggle" aria-label="Tìm kiếm" aria-expanded="false" title="Tìm sản phẩm, serial">
-        <svg th:replace="~{fragments/ui :: icon('search','size-5')}"></svg></button>
-    </form>
+    <div id="smartSearchHost" class="smart-search-host" aria-label="Tìm kiếm và bộ lọc trang hiện tại"></div>
+    <div class="workspace-actions">
+      <button type="button" class="app-icon-btn" data-act="toggleTheme" title="Chuyển sáng / tối" aria-label="Chuyển sáng / tối">
+        <svg th:replace="~{fragments/ui :: icon('moon','size-5')}"></svg></button>
+      <form th:action="@{${nav == 'admin' ? '/admin/logout' : '/staff/logout'}}" method="post">
+        <button type="submit" class="app-icon-btn" title="Đăng xuất" aria-label="Đăng xuất">
+          <svg th:replace="~{fragments/ui :: icon('logout','size-5')}"></svg></button>
+      </form>
+    </div>
   </div>
 
   <div class="app-content">
@@ -160,7 +174,6 @@
         <th:block th:insert="${content}"></th:block>
       </div>
     </main>
-    <div id="tabHost" class="tab-host absolute inset-0" hidden="hidden"></div>
   </div>
 </div>
 </div>
@@ -176,38 +189,6 @@
       <button value="confirm" class="btn-primary">Tiếp tục</button>
     </div>
   </form>
-</dialog>
-
-<dialog id="settingsDialog" class="settings" aria-labelledby="settingsTitle">
-  <div class="settings-body">
-    <div class="flex items-start justify-between gap-4">
-      <div><h2 id="settingsTitle" class="text-lg font-bold">Cài đặt giao diện</h2>
-        <p class="hint">Lưu trên trình duyệt này, áp dụng cho mọi phân hệ.</p></div>
-      <button type="button" class="app-icon-btn" data-act="closeSettings" aria-label="Đóng"><svg th:replace="~{fragments/ui :: icon('close','size-5')}"></svg></button>
-    </div>
-    <div>
-      <p class="settings-title mb-2">Bố cục trên máy tính</p>
-      <div class="grid grid-cols-2 gap-3">
-        <button type="button" class="layout-card" data-layout-choice="topmenu" aria-pressed="false">
-          <span class="layout-card-name"><svg th:replace="~{fragments/ui :: icon('topbar','size-5')}"></svg>Top menu</span>
-          <span class="layout-card-desc">Menu ngang phía trên, nhiều chỗ cho nội dung.</span>
-          <span class="layout-preview"><span class="block h-3 bg-brand-300"></span></span></button>
-        <button type="button" class="layout-card" data-layout-choice="sidebar" aria-pressed="false">
-          <span class="layout-card-name"><svg th:replace="~{fragments/ui :: icon('sidebar','size-5')}"></svg>Sidebar</span>
-          <span class="layout-card-desc">Menu dọc bên trái, đóng/mở được.</span>
-          <span class="layout-preview flex"><span class="block w-4 bg-brand-300"></span></span></button>
-      </div>
-      <p class="hint">Trên điện thoại luôn dùng nút ☰ và menu kéo từ cạnh trái; hai lựa chọn trên chỉ có hiệu lực từ màn hình rộng 1024px. Ở chế độ Sidebar, nút "Thu gọn menu" nằm ở cuối menu bên trái.</p>
-    </div>
-    <div class="rounded-xl bg-slate-50 p-3">
-      <p class="settings-title">Hệ thống tab</p>
-      <p class="hint">Mỗi trang mở trong một tab riêng và được giữ nguyên khi bạn chuyển tab (VD đang tick dở ở Nhập kho, sang Chuyển kho rồi quay lại vẫn còn). Nhấn giữ Ctrl khi bấm để mở trang ở cửa sổ trình duyệt mới.</p>
-      <div class="mt-3 flex items-center gap-3">
-        <button type="button" class="btn-secondary btn-sm" data-act="closeAllTabs"><svg th:replace="~{fragments/ui :: icon('close','size-5')}"></svg>Đóng tất cả tab</button>
-        <span class="badge badge-blue"><span id="tabCount">0</span> tab</span>
-      </div>
-    </div>
-  </div>
 </dialog>
 
 <script th:src="@{/js/app.js}" defer="defer"></script>

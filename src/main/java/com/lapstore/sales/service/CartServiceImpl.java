@@ -111,6 +111,24 @@ class CartServiceImpl implements CartService {
 
     @Override
     @Transactional
+    public void updateQuantity(String cartToken, long cartItemId, int quantity) {
+        if (quantity < 1 || quantity > MAX_PER_ITEM)
+            throw new BusinessException("Số lượng mỗi cấu hình phải từ 1 đến " + MAX_PER_ITEM + ".");
+        Cart cart = find(cartToken);
+        if (cart == null)
+            return;
+        CartItem item = em.find(CartItem.class, cartItemId);
+        if (item == null || !item.getCart().getId().equals(cart.getId()))
+            return;
+        ProductVariant variant = item.getVariant();
+        if (balances.maxAvailableByVariantId(variant.getId()) < quantity)
+            throw new BusinessException("Cấu hình " + variant.getVariantName() + " hiện không đủ hàng.");
+        item.setQuantity(quantity);
+        cart.setExpiresAt(Instant.now().plus(14, ChronoUnit.DAYS));
+    }
+
+    @Override
+    @Transactional
     public void removeItem(String cartToken, long cartItemId) {
         Cart cart = find(cartToken);
         if (cart == null)

@@ -7,7 +7,8 @@
     <a th:href="@{/staff/warehouse/products/{id}(id=${item.productId})}" class="btn-ghost btn-sm">← Chi tiết sản phẩm</a>
   </div>
 
-  <form th:action="@{/staff/warehouse/products/{id}/edit(id=${item.variantId})}" method="post" class="space-y-6">
+  <form th:action="@{/staff/warehouse/products/{id}/edit(id=${item.variantId})}" method="post"
+        enctype="multipart/form-data" class="space-y-6">
     <div class="form-section space-y-4">
       <div class="form-section-head"><h2 class="form-section-title">Thông tin sản phẩm</h2>
         <p class="form-section-desc">Áp dụng cho mọi cấu hình của sản phẩm này.</p></div>
@@ -16,7 +17,23 @@
         <div th:replace="~{fragments/ui :: field('Dòng sản phẩm','series',${form?.series},${errors?.get('series')},'text',false)}"></div>
         <div th:replace="~{fragments/ui :: field('Năm ra mắt','releaseYear',${form?.releaseYear},${errors?.get('releaseYear')},'number',false)}"></div>
       </div>
-      <div th:replace="~{fragments/ui :: field('Đường dẫn ảnh đại diện','thumbnailUrl',${form?.thumbnailUrl},${errors?.get('thumbnailUrl')},'text',false)}"></div>
+      <div class="product-image-field">
+        <div class="product-image-field-heading">
+          <label class="label" for="imageFile">Ảnh đại diện sản phẩm</label>
+          <button th:if="${item.thumbnailUrl != null}" type="button" class="btn-danger btn-sm"
+                  data-toggle-image-removal aria-pressed="false">Xóa ảnh hiện tại</button>
+        </div>
+        <div class="product-image-current" th:if="${item.thumbnailUrl != null}" data-current-image>
+          <img th:src="${item.thumbnailUrl}" th:alt="${item.name}" loading="lazy"/>
+          <span>Ảnh hiện tại</span>
+        </div>
+        <div class="product-image-current product-image-empty" th:unless="${item.thumbnailUrl != null}" data-current-image>
+          <span>Chưa có ảnh — shop sẽ dùng ảnh dự phòng.</span>
+        </div>
+        <input class="input-field" id="imageFile" name="imageFile" type="file" accept="image/jpeg,image/png,image/gif"/>
+        <input type="hidden" name="deleteImage" value="false" data-delete-image/>
+        <p class="hint">Chọn JPEG, PNG hoặc GIF, tối đa 5 MB. Ảnh được tải vào thư mục hệ thống.</p>
+      </div>
       <div><label class="label" for="description">Mô tả</label>
         <textarea class="input-field" th:classappend="${errors?.get('description')} ? 'input-error'" id="description" name="description" rows="5" th:text="${form?.description}"></textarea>
         <p th:if="${errors?.get('description')}" class="field-error" th:text="${errors?.get('description')}">Lỗi</p></div>
@@ -79,4 +96,5 @@
       <button class="btn-primary" type="submit">Lưu thay đổi</button>
     </div>
   </form>
+  <script th:src="@{/js/product-image-edit.js}" defer="defer"></script>
 </section></body></html>

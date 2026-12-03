@@ -1,0 +1,35 @@
+<html th:replace="~{layout/shop :: layout(~{::title}, ~{::section})}" xmlns:th="http://www.thymeleaf.org">
+<head><title>Ngân hàng giả lập – Lapstore</title></head>
+<body>
+<section class="mx-auto max-w-2xl">
+  <div class="store-page-heading">
+    <div><p class="catalog-kicker">Môi trường học tập</p><h1 class="catalog-title">Ngân hàng giả lập</h1></div>
+  </div>
+  <article class="store-mock-bank-card">
+    <div class="store-mock-bank-notice" role="note">Đây là mô phỏng nội bộ cho dự án học tập. Không kết nối ngân hàng và không phát sinh giao dịch thật.</div>
+    <div class="flex items-center justify-between gap-4">
+      <div><p class="text-xs text-slate-500">Mã đơn</p><strong class="font-mono" th:text="${payment.orderCode}">LS0001</strong></div>
+      <span class="badge" th:text="${payment.statusLabel}">Đang chờ thanh toán</span>
+    </div>
+    <div class="store-success-code"><span>Số tiền thanh toán</span><strong><span th:replace="~{fragments/ui :: money(${payment.amount})}"></span></strong></div>
+    <div th:if="${paymentFailure}" class="alert alert-error mb-0" role="alert" th:text="${paymentFailure}">Giao dịch giả lập thất bại.</div>
+    <div th:if="${payment.status == 'PENDING'}" class="store-mock-bank-actions">
+      <form th:action="@{/shop/payments/bank/{code}/result(code=${payment.orderCode})}" method="post">
+        <input type="hidden" name="outcome" value="SUCCESS"/>
+        <button class="btn-primary" type="submit">Giả lập thanh toán thành công</button>
+      </form>
+      <form th:action="@{/shop/payments/bank/{code}/result(code=${payment.orderCode})}" method="post">
+        <input type="hidden" name="outcome" value="FAILURE"/>
+        <button class="btn-secondary" type="submit">Giả lập giao dịch thất bại</button>
+      </form>
+    </div>
+    <form th:if="${payment.status == 'FAILED'}"
+          th:action="@{/shop/payments/bank/{code}/retry(code=${payment.orderCode})}" method="post">
+      <button class="btn-primary" type="submit">Thử lại thanh toán</button>
+    </form>
+    <a th:if="${payment.status == 'PAID'}" th:href="@{/shop/orders/lookup(code=${payment.orderCode})}"
+       class="btn-secondary">Tra cứu đơn hàng</a>
+  </article>
+</section>
+</body>
+</html>

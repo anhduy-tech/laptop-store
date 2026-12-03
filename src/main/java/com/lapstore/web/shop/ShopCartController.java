@@ -29,6 +29,7 @@ class ShopCartController {
         CartView cart = carts.view(CartSession.token(session));
         model.addAttribute("items", cart.items());
         model.addAttribute("total", cart.total());
+        model.addAttribute("count", cart.count());
         return "shop/cart";
     }
 
@@ -40,6 +41,14 @@ class ShopCartController {
         }
         carts.addItem(CartSession.token(session), variantId, quantity);
         ra.addFlashAttribute("success", "Đã thêm vào giỏ hàng.");
+        return "redirect:/shop/cart";
+    }
+
+    @PostMapping("/items/{id}")
+    String update(@PathVariable long id, @RequestParam int quantity,
+                  HttpSession session, RedirectAttributes ra) {
+        carts.updateQuantity(CartSession.token(session), id, quantity);
+        ra.addFlashAttribute("success", "Đã cập nhật số lượng.");
         return "redirect:/shop/cart";
     }
 

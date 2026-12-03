@@ -21,6 +21,34 @@
       <p th:if="${errors?.get('reason')}" class="field-error" th:text="${errors?.get('reason')}"></p></div>
     <button class="btn-primary w-full" type="submit">Gửi yêu cầu</button>
   </form>
+
+  <div class="mt-8">
+    <h2 class="text-lg font-bold">Tra cứu yêu cầu đã gửi</h2>
+    <p class="page-sub mb-4">Dùng mã đơn và số điện thoại đã đăng ký yêu cầu.</p>
+    <form th:action="@{/shop/returns}" method="get" class="store-lookup-form">
+      <div><label class="label" for="lookupOrderCode">Mã đơn</label>
+        <input class="input-field" id="lookupOrderCode" name="orderCode" required="required"
+               th:value="${lookupOrderCode}" placeholder="LS2611-0001"/></div>
+      <div><label class="label" for="lookupPhone">Số điện thoại</label>
+        <input class="input-field" id="lookupPhone" name="phone" type="tel" required="required"
+               th:value="${lookupPhone}"/></div>
+      <button class="btn-secondary" type="submit">Tra cứu trạng thái</button>
+    </form>
+    <div th:if="${lookupSubmitted and #lists.isEmpty(returnRequests)}" class="alert alert-info mt-4" role="status">
+      Không tìm thấy yêu cầu phù hợp với mã đơn và số điện thoại đã nhập.
+    </div>
+    <div th:if="${!#lists.isEmpty(returnRequests)}" class="mt-4 grid gap-3">
+      <article th:each="request : ${returnRequests}" class="store-return-status">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div><p class="text-xs text-slate-500">Mã yêu cầu</p><strong class="font-mono" th:text="${request.code}">RT0000</strong></div>
+          <span class="badge" th:text="${request.label}">Đã tiếp nhận</span>
+        </div>
+        <p class="mt-2 text-sm" th:text="${(request.type == 'RETURN' ? 'Trả hàng' : 'Đổi hàng') + ' · ' + request.reason}">Trả hàng · Lý do</p>
+        <p class="hint" th:text="${'Gửi lúc ' + request.requestedAt}">Gửi lúc</p>
+        <p th:if="${request.resolutionNote != null}" class="mt-2 text-sm" th:text="${request.resolutionNote}">Ghi chú xử lý</p>
+      </article>
+    </div>
+  </div>
 </section>
 </body>
 </html>

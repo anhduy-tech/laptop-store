@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** SH-07 yêu cầu đổi trả. */
@@ -24,8 +25,15 @@ class ReturnController {
     ReturnController(AftersalesService aftersales) { this.aftersales = aftersales; }
 
     @GetMapping
-    String form(Model model) {
+    String form(@RequestParam(required = false) String orderCode,
+                @RequestParam(required = false) String phone, Model model) {
         if (!model.containsAttribute("form")) model.addAttribute("form", new ReturnForm());
+        model.addAttribute("lookupOrderCode", orderCode == null ? "" : orderCode);
+        model.addAttribute("lookupPhone", phone == null ? "" : phone);
+        boolean lookupSubmitted = orderCode != null || phone != null;
+        model.addAttribute("lookupSubmitted", lookupSubmitted);
+        if (lookupSubmitted)
+            model.addAttribute("returnRequests", aftersales.lookupReturns(orderCode, phone));
         return "aftersales/return-form";
     }
 

@@ -10,5 +10,7 @@ public interface CartService {
 
     void addItem(String cartToken, long variantId, int quantity);
 
+    void updateQuantity(String cartToken, long cartItemId, int quantity);
+
     void removeItem(String cartToken, long cartItemId);
 }

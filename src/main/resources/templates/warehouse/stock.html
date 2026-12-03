@@ -3,7 +3,7 @@
 <body><section>
   <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
     <div><h1 class="page-title">Tồn kho</h1>
-      <p class="page-sub">Mỗi dòng là một cấu hình tại một chi nhánh. <b>Khả dụng</b> = tồn trừ số đang giữ cho đơn.
+      <p class="page-sub"><span class="live-badge" data-live-indicator="true">Đang kết nối…</span> Mỗi dòng là một cấu hình tại một chi nhánh. <b>Khả dụng</b> = tồn trừ số đang giữ cho đơn.
         <span th:text="${page.totalElements}">0</span> dòng.</p></div>
     <div class="flex gap-2">
       <a class="btn-secondary btn-sm" th:href="@{/staff/warehouse/stock/export.xlsx(q=${q},branchId=${selectedBranch},low=${low})}">Xuất Excel</a>
@@ -32,10 +32,11 @@
       <td class="font-mono text-xs"><span th:text="${r.sku}">SKU</span>
         <span th:if="${r.variantStatus == 'INACTIVE'}" class="badge badge-amber ml-1">Chưa mở bán</span></td>
       <td th:text="${r.branchName}">Chi nhánh</td>
-      <td class="text-right tabular-nums" th:text="${r.onHand}">0</td>
-      <td class="text-right tabular-nums text-slate-400" th:text="${r.held}">0</td>
-      <td class="text-right tabular-nums"><span class="font-semibold" th:text="${r.available()}">0</span>
+      <td class="text-right tabular-nums" th:text="${r.onHand}" th:attr="data-stock-variant=${r.variantId},data-stock-branch=${r.branchId},data-stock-field='onHand'">0</td>
+      <td class="text-right tabular-nums text-slate-400" th:text="${r.held}" th:attr="data-stock-variant=${r.variantId},data-stock-branch=${r.branchId},data-stock-field='held'">0</td>
+      <td class="text-right tabular-nums"><span class="font-semibold" th:text="${r.available()}" th:attr="data-stock-variant=${r.variantId},data-stock-branch=${r.branchId},data-stock-field='available'">0</span>
         <span th:if="${r.lowStock()}" class="badge badge-amber ml-1">Sắp hết</span></td>
       <td class="text-right"><a class="btn-secondary btn-sm" data-newtab="true" th:attr="data-title='Serial '+${r.sku}" th:href="@{/staff/warehouse/stock/{v}/{b}(v=${r.variantId},b=${r.branchId})}">Serial</a></td></tr></tbody></table></div>
   <div th:replace="~{fragments/ui :: tablefoot(${page}, @{/staff/warehouse/stock(q=${q ?: ''},branchId=${selectedBranch},low=${low})} + '&amp;')}"></div>
+<script th:src="@{/js/live-stock.js}" data-ws="/staff/warehouse/ws/stock"></script>
 </section></body></html>

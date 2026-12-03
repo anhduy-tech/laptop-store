@@ -25,6 +25,7 @@ import com.lapstore.inventory.domain.SerialItem;
 import com.lapstore.sales.domain.CustomerOrder;
 import com.lapstore.sales.domain.OrderItem;
 import com.lapstore.sales.dto.OrderDetail;
+import com.lapstore.sales.dto.OrderHistoryStep;
 import com.lapstore.sales.dto.OrderItemDetail;
 import com.lapstore.sales.dto.OrderLineView;
 import com.lapstore.sales.dto.OrderRow;
@@ -79,7 +80,16 @@ class OrderQueryServiceImpl implements OrderQueryService {
         CustomerOrder o = found.get(0);
         List<OrderLineView> lines = itemsOf(o.getId()).stream()
                 .map(i -> new OrderLineView(nameOf(i), i.getUnitPrice().longValue(), i.getQuantity())).toList();
-        return Optional.of(new OrderView(o.getOrderCode(), o.getStatus(), o.getTotalAmount().longValue(), lines));
+        List<OrderHistoryStep> history = em.createQuery(
+                "select h.toStatus, h.changedAt from OrderStatusHistory h "
+                        + "where h.order.id = :id order by h.changedAt, h.id",
+                Object[].class).setParameter("id", o.getId()).getResultList().stream()
+                .map(row -> {
+                    String status = (String) row[0];
+                    return new OrderHistoryStep(status, statusLabel(status), TIME.format((Instant) row[1]));
+                }).toList();
+        return Optional.of(new OrderView(o.getOrderCode(), o.getStatus(), o.getTotalAmount().longValue(), lines,
+                history));
     }
 
     // ------------------------------------------------------------ nhân viên
@@ -239,6 +249,18 @@ class OrderQueryServiceImpl implements OrderQueryService {
 
     private static String digits(String s) {
         return s == null ? "" : s.replaceAll("\\D", "");
+    }
+
+    private static String statusLabel(String status) {
+        return switch (status) {
+            case "NEW" -> "Chờ xác nhận";
+            case "CONFIRMED" -> "Đã xác nhận";
+            case "PREPARING" -> "Đang chuẩn bị";
+            case "SHIPPING" -> "Đang giao hàng";
+            case "COMPLETED" -> "Đã hoàn tất";
+            case "CANCELLED" -> "Đã hủy";
+            default -> status;
+        };
     }
 
     private static String escapeLike(String s) {

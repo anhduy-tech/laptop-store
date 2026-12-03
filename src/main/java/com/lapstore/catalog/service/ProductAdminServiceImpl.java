@@ -154,6 +154,13 @@ class ProductAdminServiceImpl implements ProductAdminService {
         }
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAuthority('PORTAL_WAREHOUSE')")
+    public boolean thumbnailUsedByOtherProduct(long productId, String thumbnailUrl) {
+        return thumbnailUrl != null && products.existsByThumbnailUrlAndIdNot(thumbnailUrl, productId);
+    }
+
     private static String gpuKey(String gpu) {
         return gpu == null ? "" : gpu.trim().toLowerCase(java.util.Locale.ROOT);
     }
