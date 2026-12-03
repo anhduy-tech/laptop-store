@@ -1,0 +1,45 @@
+<html th:replace="~{layout/staff :: layout(~{::title}, ~{::section})}" xmlns:th="http://www.thymeleaf.org">
+<head><title>Đổi trả – Lapstore</title></head>
+<body><section>
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h1 class="page-title">Yêu cầu đổi trả</h1><p class="page-sub">Duyệt, nhận máy và chốt xử lý (nhập lại kho / bảo hành / lỗi).</p></div></div>
+  <form th:action="@{/staff/sales/returns}" method="get" class="filter-bar">
+    <div><label class="label" for="status">Trạng thái</label>
+      <select class="input-field w-44" id="status" name="status"><option value="">Tất cả</option>
+        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == status}">REQUESTED</option></select></div>
+    <button class="btn-primary" type="submit">Lọc</button>
+  </form>
+  <th:block th:if="${returns.isEmpty()}"><div th:replace="~{fragments/ui :: empty('Chưa có yêu cầu đổi trả')}"></div></th:block>
+  <div th:unless="${returns.isEmpty()}" class="table-wrap"><table class="tbl">
+    <thead><tr><th>Mã</th><th>Đơn</th><th>Khách</th><th>Loại</th><th>Serial</th><th>Lý do</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+    <tbody><tr th:each="r : ${returns}">
+      <td class="font-mono font-semibold" th:text="${r.code}">RT2611-0001</td>
+      <td class="font-mono" th:text="${r.orderCode}">LS-0001</td>
+      <td th:text="${r.customerName}">Khách</td>
+      <td th:text="${r.type == 'RETURN' ? 'Trả hàng' : 'Đổi hàng'}">Trả hàng</td>
+      <td class="font-mono" th:text="${r.serial}">SN</td>
+      <td class="max-w-xs" th:text="${r.reason}">Lý do</td>
+      <td><span th:replace="~{fragments/ui :: badge(${r.status})}"></span>
+          <p class="mt-1 text-xs text-slate-500" th:text="${r.requestedAt}">05/11</p></td>
+      <td>
+        <div th:if="${r.status == 'REQUESTED'}" class="flex flex-wrap items-center gap-2">
+          <form th:action="@{/staff/sales/returns/{c}/approve(c=${r.code})}" method="post"><button class="btn-primary btn-sm" type="submit">Duyệt</button></form>
+          <form th:action="@{/staff/sales/returns/{c}/reject(c=${r.code})}" method="post" class="flex gap-1">
+            <input class="input-field w-40" name="note" placeholder="Lý do từ chối" required="required"/><button class="btn-danger btn-sm" type="submit">Từ chối</button></form>
+        </div>
+        <div th:if="${r.status == 'APPROVED'}" class="flex flex-wrap items-center gap-2">
+          <form th:action="@{/staff/sales/returns/{c}/receive(c=${r.code})}" method="post" class="flex gap-1">
+            <select class="input-field w-32" name="condition"><option value="GOOD">Máy tốt</option><option value="DEFECTIVE">Máy lỗi</option></select>
+            <button class="btn-primary btn-sm" type="submit">Đã nhận máy</button></form>
+          <form th:action="@{/staff/sales/returns/{c}/reject(c=${r.code})}" method="post" class="flex gap-1">
+            <input class="input-field w-40" name="note" placeholder="Lý do từ chối" required="required"/><button class="btn-danger btn-sm" type="submit">Từ chối</button></form>
+        </div>
+        <form th:if="${r.status == 'RECEIVED'}" th:action="@{/staff/sales/returns/{c}/complete(c=${r.code})}" method="post" class="flex flex-wrap gap-1">
+          <select class="input-field w-40" name="decision">
+            <option value="RESTOCK" th:disabled="${r.condition != 'GOOD'}">Nhập lại kho</option>
+            <option value="WARRANTY">Chuyển bảo hành</option><option value="DEFECTIVE">Đánh dấu lỗi</option></select>
+          <input class="input-field w-40" name="note" placeholder="Ghi chú (tuỳ chọn)"/>
+          <button class="btn-primary btn-sm" type="submit">Hoàn tất</button></form>
+        <span th:if="${r.status == 'COMPLETED' or r.status == 'REJECTED'}" class="text-xs text-slate-500" th:text="${r.decision}"></span>
+      </td></tr></tbody>
+  </table></div>
+</section></body></html>

@@ -1,0 +1,47 @@
+<html th:replace="~{layout/shop :: layout(~{::title}, ~{::section})}" xmlns:th="http://www.thymeleaf.org">
+<head><title>Tra cứu bảo hành – Lapstore</title></head>
+<body><section class="mx-auto max-w-2xl">
+  <h1 class="page-title">Tra cứu bảo hành</h1>
+  <p class="page-sub mb-6">Nhập số serial in trên máy và số điện thoại đã dùng khi đặt hàng.</p>
+
+  <form th:action="@{/shop/warranty/lookup}" method="post" class="card grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+    <div><label class="label" for="serial">Số serial</label>
+      <input class="input-field font-mono" id="serial" name="serial" th:value="${serial}" required="required"/></div>
+    <div><label class="label" for="phone">Số điện thoại</label>
+      <input class="input-field" id="phone" name="phone" type="tel" th:value="${phone}" required="required"/></div>
+    <button class="btn-primary" type="submit">Tra cứu</button>
+  </form>
+
+  <p th:if="${error}" class="alert alert-error mt-4" th:text="${error}"></p>
+
+  <div th:if="${status}" class="card mt-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div><h2 class="text-lg font-semibold" th:text="${status.product}">Sản phẩm</h2>
+        <p class="text-sm text-slate-500" th:text="${status.variant} + ' · ' + ${status.serial}">cấu hình</p></div>
+      <span class="badge" th:classappend="${status.inWarranty} ? 'badge-green' : 'badge-red'"
+            th:text="${status.inWarranty} ? 'Còn bảo hành' : 'Hết bảo hành'">Còn bảo hành</span>
+    </div>
+    <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+      <div><dt class="text-slate-500">Bắt đầu</dt><dd class="font-medium" th:text="${status.warrantyStart}">01/01/2026</dd></div>
+      <div><dt class="text-slate-500">Kết thúc</dt><dd class="font-medium" th:text="${status.warrantyEnd}">01/01/2027</dd></div>
+    </dl>
+
+    <th:block th:unless="${status.claims.isEmpty()}">
+      <h3 class="mt-6 text-sm font-semibold">Lịch sử bảo hành</h3>
+      <ul class="mt-2 divide-y divide-slate-200 text-sm">
+        <li th:each="c : ${status.claims}" class="flex flex-wrap items-center justify-between gap-2 py-2">
+          <span><b class="font-mono" th:text="${c.code}">BH2611-0001</b> · <span th:text="${c.receivedAt}">giờ</span>
+            <span class="block text-slate-500" th:if="${c.resolution}" th:text="${c.resolution}">kết quả</span></span>
+          <span th:replace="~{fragments/ui :: badge(${c.status})}"></span>
+        </li>
+      </ul>
+    </th:block>
+
+    <form th:action="@{/shop/warranty/claim}" method="post" class="mt-6 space-y-3 border-t border-slate-200 pt-5">
+      <input type="hidden" name="serial" th:value="${status.serial}"/><input type="hidden" name="phone" th:value="${phone}"/>
+      <label class="label" for="issue">Gửi máy bảo hành — mô tả lỗi</label>
+      <textarea class="input-field" id="issue" name="issue" rows="3" required="required" maxlength="1000"></textarea>
+      <button class="btn-primary" type="submit">Tạo phiếu bảo hành</button>
+    </form>
+  </div>
+</section></body></html>

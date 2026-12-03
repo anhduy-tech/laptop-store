@@ -34,9 +34,13 @@ import com.lapstore.sales.domain.CustomerOrder;
 import com.lapstore.sales.domain.OrderDiscountLine;
 import com.lapstore.sales.domain.OrderItem;
 import com.lapstore.sales.domain.OrderStatusHistory;
+import com.lapstore.sales.domain.Payment;
+import com.lapstore.sales.dto.VoucherPreview;
+import com.lapstore.sales.dto.VoucherSuggestion;
 import com.lapstore.sales.domain.Voucher;
 import com.lapstore.sales.domain.VoucherRedemption;
 import com.lapstore.sales.dto.CheckoutRequest;
+import com.lapstore.sales.dto.PickupBranchOption;
 import com.lapstore.sales.pricing.PricingEngine;
 import com.lapstore.sales.pricing.PricingEngine.Applied;
 import com.lapstore.sales.pricing.PricingEngine.Line;
@@ -83,6 +87,76 @@ class OnlineOrderServiceImpl implements OnlineOrderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public VoucherPreview previewVoucher(String cartToken, String code, String phone) {
+        Instant now = Instant.now();
+        List<Cart> carts = em.createQuery("select c from Cart c where c.cartToken = :t and c.status = 'ACTIVE'", Cart.class)
+                .setParameter("t", cartToken == null ? "" : cartToken).setMaxResults(1).getResultList();
+        if (carts.isEmpty()) throw new BusinessException("Giỏ hàng đang trống.");
+        List<CartItem> items = em.createQuery("select i from CartItem i join fetch i.variant v join fetch v.product p "
+                + "where i.cart.id = :id order by i.id", CartItem.class).setParameter("id", carts.get(0).getId()).getResultList();
+        if (items.isEmpty()) throw new BusinessException("Giỏ hàng đang trống.");
+
+        List<Line> lines = new ArrayList<>();
+        for (CartItem ci : items) {
+            ProductVariant v = ci.getVariant();
+            List<PriceHistory> eff = prices.findEffective(v.getId(), now);
+            if (eff.isEmpty()) throw new BusinessException("Chưa có giá bán cho " + v.getVariantName() + ".");
+            Product p = v.getProduct();
+            lines.add(new Line(v.getId(), v.getId(), p.getId(), p.getBrand() == null ? 0 : p.getBrand().getId(),
+                    p.getCategory() == null ? 0 : p.getCategory().getId(), eff.get(0).getPrice().longValue(),
+                    ci.getQuantity()));
+        }
+        Result res = PricingEngine.price(lines, pricing.runningCampaigns(now));
+        long base = res.subtotal() - res.campaignDiscount();
+
+        String ph = phone == null ? "" : phone.trim();
+        Customer customer = ph.isEmpty() ? null : customers.findByPhone(ph).orElse(null);
+
+        boolean applied = false;
+        String message = "";
+        long voucherDiscount = 0;
+        Long appliedId = null;
+        if (code != null && !code.isBlank()) {
+            String c = code.trim();
+            Voucher v = vouchers.findByCodeIgnoreCase(c).orElse(null);
+            if (v == null) {
+                message = "Không tìm thấy voucher " + c + ".";
+            } else {
+                String blocked = pricing.blocker(v, customer, ph, 0, false, now);
+                VoucherEval ev = blocked != null ? null
+                        : PricingEngine.evalVoucher(PricingService.rule(v), base, res.campaignDiscount());
+                if (blocked != null) {
+                    message = blocked + ".";
+                } else if (!ev.eligible()) {
+                    message = "Chưa dùng được voucher " + v.getCode() + ": " + ev.reason() + ".";
+                } else {
+                    applied = true;
+                    voucherDiscount = ev.discount();
+                    appliedId = v.getId();
+                    message = "Đã áp dụng " + v.getCode() + ", giảm " + voucherDiscount + " đ.";
+                }
+            }
+        }
+        List<VoucherSuggestion> suggestions = pricing.suggest(base, res.campaignDiscount(), customer, ph, 0, appliedId, now);
+        return new VoucherPreview(applied, message, res.subtotal(), res.campaignDiscount(), voucherDiscount,
+                Math.max(0, base - voucherDiscount), suggestions);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PickupBranchOption> pickupBranches(String cartToken) {
+        List<Cart> carts = em.createQuery(
+                "select c from Cart c where c.cartToken = :t and c.status = 'ACTIVE'", Cart.class)
+                .setParameter("t", cartToken == null ? "" : cartToken).setMaxResults(1).getResultList();
+        if (carts.isEmpty()) return List.of();
+        List<CartItem> items = em.createQuery(
+                "select i from CartItem i join fetch i.variant v where i.cart.id = :id order by i.id",
+                CartItem.class).setParameter("id", carts.get(0).getId()).getResultList();
+        return eligiblePickupBranches(items);
+    }
+
+    @Override
     @Transactional
     public String placeOrder(String cartToken, CheckoutRequest req) {
         Instant now = Instant.now();
@@ -101,6 +175,9 @@ class OnlineOrderServiceImpl implements OnlineOrderService {
         boolean delivery = "DELIVERY".equals(req.receiveMethod());
         if (delivery && (req.address() == null || req.address().isBlank()))
             throw new BusinessException("Vui lòng nhập địa chỉ giao hàng.");
+        String paymentMethod = req.paymentMethod() == null ? "COD" : req.paymentMethod().trim();
+        if (!"COD".equals(paymentMethod) && !"BANK_TRANSFER".equals(paymentMethod))
+            throw new BusinessException("Hình thức thanh toán không hợp lệ.");
 
         // 2) Giá (snapshot) và điều kiện bán
         Map<Long, PriceHistory> price = new LinkedHashMap<>();
@@ -153,7 +230,7 @@ class OnlineOrderServiceImpl implements OnlineOrderService {
             throw new BusinessException("Tổng tiền sau giảm giá không hợp lệ.");
 
         // 4) Chi nhánh đủ hàng cho cả giỏ
-        Branch branch = chooseBranch(items);
+        Branch branch = delivery ? chooseBranch(items) : choosePickupBranch(items, req.pickupBranchId());
 
         // 5) Đơn
         CustomerOrder o = new CustomerOrder();
@@ -171,9 +248,18 @@ class OnlineOrderServiceImpl implements OnlineOrderService {
         o.setDiscountTotal(BigDecimal.valueOf(res.campaignDiscount() + voucherDiscount));
         o.setShippingFee(BigDecimal.ZERO);
         o.setTotalAmount(BigDecimal.valueOf(total));
-        o.setPaymentStatus("UNPAID");
+        o.setPaymentStatus("BANK_TRANSFER".equals(paymentMethod) ? "PENDING" : "UNPAID");
         o.setPlacedAt(now);
         em.persist(o);
+        if ("BANK_TRANSFER".equals(paymentMethod)) {
+            Payment payment = new Payment();
+            payment.setOrder(o);
+            payment.setMethod(paymentMethod);
+            payment.setPaymentType("FULL");
+            payment.setAmount(BigDecimal.valueOf(total));
+            payment.setStatus("PENDING");
+            em.persist(payment);
+        }
 
         // 6) order_item + hold QUANTITY (giữ số lượng nguyên tử)
         Map<Long, OrderItem> itemOfVariant = new HashMap<>();
@@ -286,6 +372,39 @@ class OnlineOrderServiceImpl implements OnlineOrderService {
             throw new BusinessException("Rất tiếc, hiện không có chi nhánh nào còn đủ hàng cho toàn bộ giỏ. "
                     + "Hãy giảm số lượng hoặc tách thành nhiều đơn.");
         return em.getReference(Branch.class, best);
+    }
+
+    private Branch choosePickupBranch(List<CartItem> items, Long branchId) {
+        if (branchId == null || eligiblePickupBranches(items).stream().noneMatch(b -> b.id().equals(branchId)))
+            throw new BusinessException("Vui lòng chọn chi nhánh đang mở và còn đủ hàng cho toàn bộ giỏ.");
+        return em.getReference(Branch.class, branchId);
+    }
+
+    private List<PickupBranchOption> eligiblePickupBranches(List<CartItem> items) {
+        if (items.isEmpty()) return List.of();
+        Map<Long, Integer> need = new HashMap<>();
+        for (CartItem item : items)
+            need.merge(item.getVariant().getId(), item.getQuantity(), Integer::sum);
+        List<Object[]> rows = em.createQuery(
+                "select b.id, b.name, b.address, b.phone, i.id.variantId, i.onHand - i.heldQty "
+                        + "from InventoryBalance i join i.branch b "
+                        + "where b.active = true and b.branchType = 'STORE' and i.id.variantId in :vs",
+                Object[].class).setParameter("vs", need.keySet()).getResultList();
+        Map<Long, PickupBranchOption> branchInfo = new HashMap<>();
+        Map<Long, Map<Long, Integer>> stockByBranch = new HashMap<>();
+        for (Object[] row : rows) {
+            Long id = (Long) row[0];
+            branchInfo.putIfAbsent(id, new PickupBranchOption(id, (String) row[1], (String) row[2],
+                    (String) row[3]));
+            stockByBranch.computeIfAbsent(id, ignored -> new HashMap<>())
+                    .put((Long) row[4], ((Number) row[5]).intValue());
+        }
+        return stockByBranch.entrySet().stream()
+                .filter(entry -> need.entrySet().stream()
+                        .allMatch(line -> entry.getValue().getOrDefault(line.getKey(), 0) >= line.getValue()))
+                .map(entry -> branchInfo.get(entry.getKey()))
+                .sorted(java.util.Comparator.comparing(PickupBranchOption::name))
+                .toList();
     }
 
     private void discountLine(CustomerOrder o, OrderItem item, String source, Long sourceId, String name, String rule,

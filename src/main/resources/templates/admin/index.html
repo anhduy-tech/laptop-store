@@ -5,63 +5,117 @@
 </head>
 
 <body>
-  <section>
-    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <section class="dashboard-page space-y-6">
+    <div class="dashboard-welcome">
       <div>
-        <h1 class="page-title">Dashboard</h1>
-        <p class="page-sub">Quản trị hệ thống Lapstore.</p>
+        <p class="dashboard-eyebrow">Lapstore · Trung tâm điều hành</p>
+        <h1 class="dashboard-title">Chào mừng trở lại</h1>
+        <p class="dashboard-copy">Theo dõi hoạt động kinh doanh, nhân sự và các việc cần xử lý hôm nay.</p>
       </div>
+      <a th:href="@{/admin/reports}" class="btn-dashboard-light">
+        <svg th:replace="~{fragments/ui :: icon('chart','size-5')}"></svg>
+        Xem báo cáo
+      </a>
     </div>
-    <div class="mb-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-      <div class="card">
-        <p class="text-xs text-slate-500">Doanh thu hôm nay</p>
-        <p class="mt-1 text-2xl font-extrabold"><span
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <article class="dashboard-kpi">
+        <div class="dashboard-kpi-top">
+          <span class="dashboard-kpi-icon"><svg th:replace="~{fragments/ui :: icon('cash','size-5')}"></svg></span>
+          <span class="dashboard-kpi-caption">Hôm nay</span>
+        </div>
+        <p class="dashboard-kpi-label">Doanh thu</p>
+        <p class="dashboard-kpi-value"><span
             th:replace="~{fragments/ui :: money(${kpi.revenue})}"></span></p>
-        <p class="hint">Đơn hoàn tất trong ngày</p>
-      </div>
-      <div class="card">
-        <p class="text-xs text-slate-500">Đơn hàng hôm nay</p>
-        <p class="mt-1 text-2xl font-extrabold" th:text="${kpi.orders}">0</p>
-        <p class="hint">Không tính đơn nháp</p>
-      </div>
-      <div class="card">
-        <p class="text-xs text-slate-500">Đề xuất giá chờ duyệt</p>
-        <p class="mt-1 text-2xl font-extrabold" th:text="${pendingPrices}">0</p>
-        <p class="hint">Đang chờ xử lý</p>
-      </div>
-      <div class="card">
-        <p class="text-xs text-slate-500">Nhân viên đang trực</p>
-        <p class="mt-1 text-2xl font-extrabold" th:text="${kpi.onDuty}">0</p>
-        <p class="hint">Đã chấm công, chưa chấm ra</p>
-      </div>
+        <p class="dashboard-kpi-foot">Đơn hàng hoàn tất</p>
+      </article>
+      <article class="dashboard-kpi">
+        <div class="dashboard-kpi-top">
+          <span class="dashboard-kpi-icon dashboard-icon-blue"><svg th:replace="~{fragments/ui :: icon('receipt','size-5')}"></svg></span>
+          <span class="dashboard-kpi-caption">Hôm nay</span>
+        </div>
+        <p class="dashboard-kpi-label">Đơn hàng</p>
+        <p class="dashboard-kpi-value" th:text="${kpi.orders}">0</p>
+        <p class="dashboard-kpi-foot">Không tính đơn nháp</p>
+      </article>
+      <article class="dashboard-kpi">
+        <div class="dashboard-kpi-top">
+          <span class="dashboard-kpi-icon dashboard-icon-amber"><svg th:replace="~{fragments/ui :: icon('tag','size-5')}"></svg></span>
+          <span class="dashboard-kpi-caption">Cần xử lý</span>
+        </div>
+        <p class="dashboard-kpi-label">Đề xuất giá chờ duyệt</p>
+        <p class="dashboard-kpi-value" th:text="${pendingPrices}">0</p>
+        <p class="dashboard-kpi-foot">Đang chờ quản trị viên</p>
+      </article>
+      <article class="dashboard-kpi">
+        <div class="dashboard-kpi-top">
+          <span class="dashboard-kpi-icon dashboard-icon-violet"><svg th:replace="~{fragments/ui :: icon('users','size-5')}"></svg></span>
+          <span class="dashboard-kpi-caption">Hiện tại</span>
+        </div>
+        <p class="dashboard-kpi-label">Nhân viên đang trực</p>
+        <p class="dashboard-kpi-value" th:text="${kpi.onDuty}">0</p>
+        <p class="dashboard-kpi-foot">Đã chấm công, chưa chấm ra</p>
+      </article>
     </div>
-    <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-      <a th:href="@{/admin/users}" class="card card-hover"><span
-          class="mb-3 grid size-11 place-items-center rounded-md bg-brand-50 text-brand-600"><svg
-            th:replace="~{fragments/ui :: icon('users','size-5')}"></svg></span>
-        <p class="font-semibold">Nhân viên</p>
-        <p class="hint">Tài khoản &amp; phân quyền</p>
-      </a>
-      <a th:href="@{/admin/shifts}" class="card card-hover"><span
-          class="mb-3 grid size-11 place-items-center rounded-md bg-emerald-50 text-emerald-600"><svg
-            th:replace="~{fragments/ui :: icon('calendar','size-5')}"></svg></span>
-        <p class="font-semibold">Xếp ca</p>
-        <p class="hint">Phân ca theo chi nhánh</p>
-      </a>
-      <a th:href="@{/admin/prices}" class="card card-hover"><span
-          class="mb-3 grid size-11 place-items-center rounded-md bg-amber-50 text-amber-600"><svg
-            th:replace="~{fragments/ui :: icon('tag','size-5')}"></svg></span>
-        <p class="font-semibold">Duyệt giá</p>
-        <p class="hint"><span th:text="${pendingPrices ?: 0}">0</span> đề xuất đang chờ</p>
-      </a>
-      <a th:href="@{/admin/reports}" class="card card-hover"><span
-          class="mb-3 grid size-11 place-items-center rounded-md bg-violet-50 text-violet-600"><svg
-            th:replace="~{fragments/ui :: icon('chart','size-5')}"></svg></span>
-        <p class="font-semibold">Báo cáo</p>
-        <p class="hint">Doanh thu, lãi ước tính</p>
-      </a>
+
+    <div class="grid gap-5 xl:grid-cols-2">
+      <article class="dashboard-chart-card">
+        <div class="dashboard-chart-head">
+          <div><p class="dashboard-chart-kicker">7 ngày gần nhất</p><h2>Doanh thu theo ngày</h2></div>
+          <span class="dashboard-chart-mark">₫</span>
+        </div>
+        <div class="dashboard-chart" data-chart="revenue" data-chart-set="weekly">
+          <canvas aria-label="Biểu đồ doanh thu theo ngày trong 7 ngày gần nhất"></canvas>
+          <p class="dashboard-chart-empty" hidden>Chưa có dữ liệu doanh thu trong khoảng này.</p>
+        </div>
+      </article>
+      <article class="dashboard-chart-card">
+        <div class="dashboard-chart-head">
+          <div><p class="dashboard-chart-kicker">7 ngày gần nhất</p><h2>Số đơn hàng</h2></div>
+          <span class="dashboard-chart-mark dashboard-mark-blue"><svg th:replace="~{fragments/ui :: icon('receipt','size-5')}"></svg></span>
+        </div>
+        <div class="dashboard-chart" data-chart="orders" data-chart-set="weekly">
+          <canvas aria-label="Biểu đồ số đơn hàng theo ngày trong 7 ngày gần nhất"></canvas>
+          <p class="dashboard-chart-empty" hidden>Chưa có dữ liệu đơn hàng trong khoảng này.</p>
+        </div>
+      </article>
+      <article class="dashboard-chart-card">
+        <div class="dashboard-chart-head">
+          <div><p class="dashboard-chart-kicker">7 ngày gần nhất</p><h2>Lãi ước tính theo ngày</h2></div>
+          <span class="dashboard-chart-mark dashboard-mark-violet"><svg th:replace="~{fragments/ui :: icon('chart','size-5')}"></svg></span>
+        </div>
+        <div class="dashboard-chart" data-chart="profit" data-chart-set="weekly">
+          <canvas aria-label="Biểu đồ lãi ước tính theo ngày trong 7 ngày gần nhất"></canvas>
+          <p class="dashboard-chart-empty" hidden>Chưa có dữ liệu lãi trong khoảng này.</p>
+        </div>
+      </article>
+      <article class="dashboard-chart-card dashboard-shortcuts">
+        <div class="dashboard-chart-head">
+          <div><p class="dashboard-chart-kicker">Truy cập nhanh</p><h2>Nghiệp vụ quản trị</h2></div>
+        </div>
+        <div class="dashboard-shortcut-list">
+          <a th:href="@{/admin/users}" class="dashboard-shortcut">
+            <span class="dashboard-kpi-icon"><svg th:replace="~{fragments/ui :: icon('users','size-5')}"></svg></span>
+            <span><b>Nhân viên</b><small>Tài khoản và phân quyền</small></span><span class="shortcut-arrow">→</span>
+          </a>
+          <a th:href="@{/admin/shifts}" class="dashboard-shortcut">
+            <span class="dashboard-kpi-icon dashboard-icon-blue"><svg th:replace="~{fragments/ui :: icon('calendar','size-5')}"></svg></span>
+            <span><b>Xếp ca</b><small>Phân ca theo chi nhánh</small></span><span class="shortcut-arrow">→</span>
+          </a>
+          <a th:href="@{/admin/prices}" class="dashboard-shortcut">
+            <span class="dashboard-kpi-icon dashboard-icon-amber"><svg th:replace="~{fragments/ui :: icon('tag','size-5')}"></svg></span>
+            <span><b>Duyệt giá</b><small><span th:text="${pendingPrices}">0</span> đề xuất đang chờ</small></span><span class="shortcut-arrow">→</span>
+          </a>
+        </div>
+      </article>
+    </div>
+
+    <div class="dashboard-chart-source" data-chart-set="weekly" hidden aria-hidden="true" th:attr="data-chart-end=${chartEnd}">
+      <span th:each="r : ${chartRows}" data-chart-row="true"
+            th:attr="data-date=${r.date},data-branch=${r.branch},data-orders=${r.orders},data-revenue=${r.revenue},data-profit=${r.profit}"></span>
     </div>
   </section>
+  <script th:src="@{/js/dashboard-charts.js}" defer="defer"></script>
 </body>
 
 </html>

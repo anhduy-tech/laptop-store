@@ -4,7 +4,7 @@ spring:
   datasource:
     url: jdbc:oracle:thin:@//localhost:1521/LAPTOP
     username: laptop_admin
-    password: ${DB_PASSWORD:12345678}
+    password: ${DB_PASSWORD:123456}
     driver-class-name: oracle.jdbc.OracleDriver
   jpa:
     open-in-view: false
@@ -20,7 +20,7 @@ spring:
   servlet:
     multipart:
       max-file-size: 5MB      # file Excel serial (nhập kho, chuyển kho, kiểm kê)
-      max-request-size: 5MB
+      max-request-size: 6MB
   web:
     error:
       whitelabel:
@@ -31,6 +31,8 @@ server:
   
 app:
   ports: 8080,8081,8082,8083,8084
+  product-images:
+    directory: uploads/products
   bootstrap:
     admin-password: Admin@123
     demo-users: true

@@ -29,6 +29,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     /** Trùng tên trong cùng hãng (UNIQUE brand_id + name) với sản phẩm khác. */
     boolean existsByBrand_IdAndNameAndIdNot(Long brandId, String name, Long id);
 
+    boolean existsByThumbnailUrlAndIdNot(String thumbnailUrl, Long id);
+
     boolean existsByBrand_IdAndName(Long brandId, String name);
 
     boolean existsBySlug(String slug);

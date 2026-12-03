@@ -14,7 +14,7 @@
 
   <form th:action="@{/staff/warehouse/attributes}" method="get" class="filter-bar" role="search">
     <input type="hidden" name="kind" th:value="${kind.name()}"/>
-    <div class="min-w-64 flex-1"><label class="label" for="q" th:text="'Tìm trong danh sách ' + ${kind.label()}">Tìm</label>
+    <div class="min-w-64 flex-1"><label class="label" for="q">Từ khóa</label>
       <input class="input-field" id="q" name="q" th:value="${q}" placeholder="Gõ một phần tên, không cần đúng hoa/thường hay dấu gạch"/></div>
     <button class="btn-primary" type="submit">Tìm</button>
     <a th:href="@{/staff/warehouse/attributes(kind=${kind.name()})}" class="btn-ghost">Xóa lọc</a>

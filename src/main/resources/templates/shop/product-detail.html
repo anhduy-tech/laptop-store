@@ -2,37 +2,69 @@
 <head><title th:text="${product.name} + ' – Lapstore'">Chi tiết</title></head>
 <body>
 <section>
-  <a th:href="@{/shop}" class="mb-5 inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-brand-700"><svg th:replace="~{fragments/ui :: icon('back','size-4')}"></svg>Danh sách laptop</a>
-  <div class="grid gap-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:gap-7">
-    <div class="grid aspect-[5/3] place-items-center overflow-hidden border border-slate-200 bg-slate-50">
-      <img th:if="${product.thumbnail}" th:src="${product.thumbnail}" th:alt="${product.name}" class="size-full object-contain p-5"/>
-      <span th:unless="${product.thumbnail}" class="grid size-20 place-items-center bg-white text-slate-300"><svg th:replace="~{fragments/ui :: icon('laptop','!size-10')}"></svg></span>
+  <a th:href="@{/shop}" class="store-breadcrumb"><svg th:replace="~{fragments/ui :: icon('back','size-4')}"></svg>Quay lại cửa hàng</a>
+  <div class="store-detail-grid">
+    <div class="store-detail-gallery">
+      <span class="store-detail-gallery-label"><svg th:replace="~{fragments/ui :: icon('shield','size-4')}"></svg> Hàng chính hãng</span>
+      <img th:if="${product.thumbnail}" th:src="${product.thumbnail}" th:alt="${product.name}" class="store-detail-image"/>
+      <div th:unless="${product.thumbnail}" class="store-laptop-placeholder store-placeholder-detail" data-laptop-placeholder>
+        <div class="store-placeholder-scene">
+          <div class="store-placeholder-device">
+            <div class="store-device-screen"><div class="store-device-content">
+              <span th:text="${product.brand}">LAPSTORE</span><small th:text="${product.name}">Laptop chính hãng</small>
+            </div></div>
+            <div class="store-device-base"></div>
+          </div>
+        </div>
+      </div>
+      <div class="store-detail-image-caption" th:if="${product.thumbnail}"><span class="store-detail-dot"></span> Ảnh sản phẩm</div>
     </div>
-    <div>
-      <span class="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" th:text="${product.brand}">ASUS</span>
-      <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-900" th:text="${product.name}">Tên sản phẩm</h1>
-      <p class="mt-3 leading-7 text-slate-600" th:text="${product.description}">Mô tả…</p>
+    <div class="store-detail-info">
+      <span class="store-product-brand" th:text="${product.brand}">ASUS</span>
+      <h1 class="store-detail-title" th:text="${product.name}">Tên sản phẩm</h1>
+      <p class="store-detail-description" th:text="${product.description}">Mô tả sản phẩm</p>
 
-      <form class="mt-5 space-y-4 border border-slate-200 bg-white p-4" th:action="@{/shop/cart/items}" method="post" th:if="${hasAvailableVariant}">
+      <form class="store-buy-panel" th:action="@{/shop/cart/items}" method="post" th:if="${hasAvailableVariant}">
+        <div class="store-color-picker" th:if="${!product.colors.isEmpty()}">
+          <div class="store-color-picker-heading">
+            <span class="label">Màu sắc</span>
+            <span class="store-selected-color" data-selected-color-name></span>
+          </div>
+          <div class="store-color-options" role="group" aria-label="Chọn màu sắc">
+            <button th:each="color,iter : ${product.colors}" type="button" class="store-color-option"
+                    th:classappend="${color.id == selectedColorId} ? ' is-selected' : ''"
+                    th:disabled="${!color.available}" th:attr="data-color-id=${color.id},data-color-name=${color.name},data-color-hex=${color.hexCode}"
+                    th:aria-pressed="${color.id == selectedColorId}" th:aria-label="${color.name + (color.available ? '' : ' — Hết hàng')}"
+                    th:title="${color.name + (color.available ? '' : ' — Hết hàng')}">
+              <span class="store-color-dot" aria-hidden="true"></span>
+              <span th:text="${color.name}">Bạc</span>
+            </button>
+          </div>
+        </div>
         <div>
-          <label class="label" for="variantId">Cấu hình</label>
+          <label class="label" for="variantId">Phiên bản cấu hình</label>
           <select class="input-field" id="variantId" name="variantId">
             <option th:each="v : ${variants}" th:value="${v.id}" th:data-price="${v.currentPrice}"
-                    th:disabled="${!v.available}" th:text="${v.variantName + (v.available ? '' : ' · Hết hàng')}">i7 / 16GB / 512GB</option>
+                    th:attr="data-color-id=${v.colorId},data-color-name=${v.colorName},data-color-hex=${v.colorHex},data-available=${v.available}"
+                    th:selected="${v.id == selectedVariantId}" th:disabled="${!v.available}"
+                    th:text="${v.variantName + (v.available ? '' : ' · Hết hàng')}">i7 / 16GB / 512GB</option>
           </select>
         </div>
-        <p class="text-2xl font-bold tabular-nums text-slate-900" id="variantPrice">—</p>
-        <div class="flex items-end gap-3">
-          <div class="w-28"><label class="label" for="quantity">Số lượng</label>
+        <div class="store-buy-price"><span>Giá bán</span><p class="tabular-nums" id="variantPrice">—</p></div>
+        <div class="store-buy-controls">
+          <div class="store-quantity"><label class="label" for="quantity">Số lượng</label>
             <input class="input-field" id="quantity" name="quantity" type="number" min="1" max="10" value="1"/></div>
-          <button class="btn-primary btn-lg flex-1" type="submit"><svg th:replace="~{fragments/ui :: icon('cart','size-5')}"></svg>Thêm vào giỏ</button>
+          <button class="btn-primary btn-lg store-add-button" type="submit"><svg th:replace="~{fragments/ui :: icon('cart','size-5')}"></svg>Thêm vào giỏ</button>
         </div>
+        <p class="store-buy-note"><svg th:replace="~{fragments/ui :: icon('check','size-4')}"></svg> Số lượng tối đa 10 sản phẩm mỗi cấu hình.</p>
       </form>
-      <p th:if="${!variants.isEmpty() and !hasAvailableVariant}" class="mt-5 border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Sản phẩm hiện tạm hết hàng.</p>
-      <th:block th:if="${variants.isEmpty()}"><div class="mt-5" th:replace="~{fragments/ui :: empty('Sản phẩm tạm hết hàng')}"></div></th:block>
+      <p th:if="${!variants.isEmpty() and !hasAvailableVariant}" class="store-stock-note">Sản phẩm hiện tạm hết hàng. Vui lòng quay lại sau.</p>
+      <th:block th:if="${variants.isEmpty()}"><div class="store-stock-empty" th:replace="~{fragments/ui :: empty('Sản phẩm tạm hết hàng')}"></div></th:block>
 
-      <ul class="mt-5 grid grid-cols-1 gap-2 border-t border-slate-200 pt-4 text-xs text-slate-600 sm:grid-cols-3">
-        <li>Chính hãng 100%</li><li>Bảo hành tận nơi</li><li>Đổi trả 7 ngày</li>
+      <ul class="store-detail-promises">
+        <li><svg th:replace="~{fragments/ui :: icon('check','size-4')}"></svg><span>Chính hãng 100%</span></li>
+        <li><svg th:replace="~{fragments/ui :: icon('shield','size-4')}"></svg><span>Bảo hành tận nơi</span></li>
+        <li><svg th:replace="~{fragments/ui :: icon('refresh','size-4')}"></svg><span>Đổi trả trong 7 ngày</span></li>
       </ul>
     </div>
   </div>

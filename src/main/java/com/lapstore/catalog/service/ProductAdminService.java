@@ -27,6 +27,9 @@ public interface ProductAdminService {
     /** Sửa sản phẩm (dùng chung mọi cấu hình của nó) và cấu hình này trong một transaction. */
     void update(long variantId, ProductEditRequest request);
 
+    /** Kiểm tra ảnh còn được sản phẩm khác tham chiếu để tránh xóa file dùng chung. */
+    boolean thumbnailUsedByOtherProduct(long productId, String thumbnailUrl);
+
     /** Danh mục cho màn nhập kho (hãng, danh mục, màu, sản phẩm, biến thể đã có). Quyền PORTAL_WAREHOUSE. */
     ReceiptCatalog receiptCatalog();
 

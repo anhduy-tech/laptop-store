@@ -3,13 +3,47 @@
 <body><section class="flex h-[calc(100vh-4rem)] flex-col">
   <div class="flex items-center justify-between rounded-t-2xl border border-slate-200 bg-white px-5 py-3">
     <h1 class="font-semibold" th:text="${chat.customerName}">Khách XYZ</h1>
-    <a th:href="@{/staff/consult}" class="btn-ghost btn-sm">← Danh sách</a></div>
-  <div id="chatLog" class="flex flex-1 flex-col gap-3 overflow-y-auto border-x border-slate-200 bg-slate-50 p-5">
+    <div class="flex items-center gap-2">
+      <form th:action="@{/staff/consult/sessions/{id}/close(id=${chat.id})}" method="post" data-confirm="Kết thúc phiên chat này?"><button class="btn-secondary btn-sm" type="submit">Kết thúc</button></form>
+      <a th:href="@{/staff/consult}" class="btn-ghost btn-sm">← Danh sách</a></div></div>
+  <div id="chatLog" th:attr="data-session=${chat.id}" class="flex flex-1 flex-col gap-3 overflow-y-auto border-x border-slate-200 bg-slate-50 p-5">
     <p th:if="${messages.isEmpty()}" class="m-auto text-sm text-slate-400">Chưa có tin nhắn</p>
     <div th:each="m : ${messages}" class="bubble" th:classappend="${m.sender == 'STAFF'} ? 'bubble-staff' : (${m.sender == 'AI'} ? 'bubble-ai' : 'bubble-guest')">
       <p th:text="${m.content}">Nội dung</p><p class="mt-1 text-[11px] opacity-60" th:text="${m.time}">10:30</p></div>
   </div>
-  <form th:action="@{/staff/consult/sessions/{id}/messages(id=${chat.id})}" method="post" class="flex gap-2 rounded-b-2xl border border-slate-200 bg-white p-3">
+  <form id="staffSend" th:action="@{/staff/consult/sessions/{id}/messages(id=${chat.id})}" method="post" class="flex gap-2 rounded-b-2xl border border-slate-200 bg-white p-3">
     <input class="input-field" name="content" placeholder="Nhập tin nhắn..." required="required" autocomplete="off"/>
     <button class="btn-primary" type="submit"><svg th:replace="~{fragments/ui :: icon('send','size-5')}"></svg>Gửi</button></form>
+  <script th:inline="none">
+  (function () {
+    var log = document.getElementById('chatLog'), id = log.dataset.session, form = document.getElementById('staffSend');
+    var input = form.querySelector('input[name=content]');
+    var csrf = (document.querySelector('meta[name=_csrf]') || {}).content || '';
+    var header = (document.querySelector('meta[name=_csrf_header]') || {}).content || 'X-CSRF-TOKEN';
+    var empty = log.querySelector('p.m-auto');
+    function add(sender, content, time) {
+      if (empty) { empty.remove(); empty = null; }
+      var d = document.createElement('div');
+      d.className = sender === 'SYSTEM' ? 'chat-note' : 'bubble ' + (sender === 'STAFF' ? 'bubble-staff' : sender === 'AI' ? 'bubble-ai' : 'bubble-guest');
+      var p = document.createElement('p'); p.textContent = content; d.appendChild(p);
+      if (time && sender !== 'SYSTEM') { var t = document.createElement('p'); t.className = 'chat-time'; t.textContent = time; d.appendChild(t); }
+      log.appendChild(d); log.scrollTop = log.scrollHeight;
+    }
+    log.scrollTop = log.scrollHeight;
+    function connect() {
+      var ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/staff/consult/ws?session=' + encodeURIComponent(id));
+      ws.onmessage = function (e) { try { var m = JSON.parse(e.data); if (m.type === 'message') add(m.sender, m.content, m.time); } catch (x) {} };
+      ws.onclose = function () { setTimeout(connect, 3000); };
+    }
+    connect();
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = input.value.trim(); if (!v) return;
+      var h = { 'Content-Type': 'application/x-www-form-urlencoded' }; h[header] = csrf;
+      input.value = '';
+      fetch('/staff/consult/sessions/' + id + '/messages/async', { method: 'POST', headers: h, body: new URLSearchParams({ content: v }) })
+        .then(function (r) { if (!r.ok) return r.text().then(function (t) { add('SYSTEM', t || 'Gửi không thành công.', ''); }); });
+    });
+  })();
+  </script>
 </section></body></html>

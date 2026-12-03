@@ -158,7 +158,9 @@
           tr.appendChild(el('td', 'pos-spec', spec(r)));
           tr.appendChild(el('td', '', r.branchName));
           tr.appendChild(el('td', 'text-right font-semibold', money(r.price)));
-          var c5 = el('td', 'text-center'); c5.appendChild(el('span', 'pos-avail' + (r.available <= 0 ? ' is-zero' : ''), String(r.available)));
+          var c5 = el('td', 'text-center'); var av = el('span', 'pos-avail' + (r.available <= 0 ? ' is-zero' : ''), String(r.available));
+          av.setAttribute('data-stock-variant', r.variantId); av.setAttribute('data-stock-branch', r.branchId); av.setAttribute('data-stock-field', 'available');
+          c5.appendChild(av);
           tr.appendChild(c5);
           var c6 = el('td', 'text-right'); var b = el('button', 'btn-secondary btn-sm', 'Chọn serial'); b.type = 'button';
           b.disabled = r.available <= 0;
@@ -167,6 +169,7 @@
             tr.classList.add('is-sel');
             showSerials(r);
           });
+          b.setAttribute('data-pos-pick', r.variantId + ':' + r.branchId);
           c6.appendChild(b); tr.appendChild(c6);
           body.appendChild(tr);
         });
@@ -280,3 +283,13 @@
     tendered.focus(); tendered.select();
   }
 })();
+
+/* Số khả dụng trong popup đổi theo thời gian thực: bật/tắt nút "Chọn serial" cho đúng dòng. */
+document.addEventListener('lapstore:stock', function (e) {
+  var m = e.detail;
+  document.querySelectorAll('[data-pos-pick="' + m.variantId + ':' + m.branchId + '"]').forEach(function (btn) {
+    btn.disabled = m.available <= 0;
+    var cell = btn.closest('tr') && btn.closest('tr').querySelector('.pos-avail');
+    if (cell) cell.classList.toggle('is-zero', m.available <= 0);
+  });
+});

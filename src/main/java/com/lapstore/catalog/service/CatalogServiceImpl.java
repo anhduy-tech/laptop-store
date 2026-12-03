@@ -16,7 +16,10 @@ import com.lapstore.catalog.domain.PriceHistory;
 import com.lapstore.catalog.domain.Product;
 import com.lapstore.catalog.domain.ProductVariant;
 import com.lapstore.catalog.dto.ProductCard;
+import com.lapstore.catalog.dto.ColorOption;
 import com.lapstore.catalog.dto.ProductDetail;
+import com.lapstore.catalog.dto.ProductSearchFilter;
+import com.lapstore.catalog.dto.SpecChoices;
 import com.lapstore.catalog.dto.VariantOption;
 import com.lapstore.catalog.repo.PriceHistoryRepository;
 import com.lapstore.catalog.repo.ProductRepository;
@@ -57,9 +60,14 @@ class CatalogServiceImpl implements CatalogService {
 
     @Override
     public Page<ProductCard> searchProducts(String q, String brand, Pageable pageable) {
-        Page<ProductRow> page = search.search(blankToNull(q), blankToNull(brand), pageable);
+        return searchProducts(q, brand, ProductSearchFilter.empty(), pageable);
+    }
+
+    @Override
+    public Page<ProductCard> searchProducts(String q, String brand, ProductSearchFilter filter, Pageable pageable) {
+        Page<ProductRow> page = search.search(blankToNull(q), blankToNull(brand), filter, pageable);
         List<Long> ids = page.getContent().stream().map(ProductRow::id).toList();
-        Map<Long, ProductVariant> cheapest = cheapestVariants(ids);
+        Map<Long, ProductVariant> cheapest = cheapestVariants(ids, filter);
         Map<Long, BigDecimal> oldPrice = oldPrices(cheapest.values());
         return page.map(r -> toCard(r, cheapest.get(r.id()), oldPrice));
     }
@@ -67,6 +75,11 @@ class CatalogServiceImpl implements CatalogService {
     @Override
     public List<String> brandNames() {
         return products.activeBrandNames();
+    }
+
+    @Override
+    public SpecChoices filterChoices() {
+        return search.filterChoices();
     }
 
     @Override
@@ -90,23 +103,53 @@ class CatalogServiceImpl implements CatalogService {
         List<VariantOption> options = productVariants.stream().map(v -> {
             PriceHistory effective = effectivePrices.get(v.getId());
             BigDecimal price = effective == null ? v.getCurrentPrice() : effective.getPrice();
-            return new VariantOption(v.getId(), v.getVariantName(), price.longValue(),
+            return new VariantOption(v.getId(), v.getVariantName(), v.getColor().getId(), v.getColor().getName(),
+                    v.getColor().getHexCode(), price.longValue(),
                     available.getOrDefault(v.getId(), 0L) > 0);
         }).toList();
+        Map<Long, ColorOption> colorsById = new LinkedHashMap<>();
+        for (ProductVariant variant : productVariants) {
+            var color = variant.getColor();
+            ColorOption previous = colorsById.get(color.getId());
+            boolean inStock = available.getOrDefault(variant.getId(), 0L) > 0;
+            colorsById.put(color.getId(), new ColorOption(color.getId(), color.getName(), color.getHexCode(),
+                    inStock || (previous != null && previous.available())));
+        }
         return new ProductDetail(p.getId(), p.getName(), p.getBrand().getName(), p.getDescription(),
-                p.getThumbnailUrl(), options);
+                p.getThumbnailUrl(), options, List.copyOf(colorsById.values()));
     }
 
     // ---------------- hỗ trợ ----------------
 
     /** Mỗi sản phẩm lấy cấu hình rẻ nhất đang bán để hiển thị cấu hình tóm tắt. */
-    private Map<Long, ProductVariant> cheapestVariants(Collection<Long> productIds) {
+    private Map<Long, ProductVariant> cheapestVariants(Collection<Long> productIds, ProductSearchFilter filter) {
         Map<Long, ProductVariant> map = new LinkedHashMap<>();
         if (productIds.isEmpty()) return map;
-        for (ProductVariant v : variants.findByProduct_IdInAndStatusOrderByCurrentPriceAsc(productIds, ACTIVE)) {
+        List<ProductVariant> candidates = variants.findByProduct_IdInAndStatusOrderByCurrentPriceAsc(productIds, ACTIVE);
+        Map<Long, Long> available = new LinkedHashMap<>();
+        if (filter.inStock()) {
+            List<Long> variantIds = candidates.stream().map(ProductVariant::getId).toList();
+            if (!variantIds.isEmpty()) {
+                for (Object[] row : balances.sumAvailableByVariantIds(variantIds))
+                    available.put((Long) row[0], ((Number) row[1]).longValue());
+            }
+        }
+        for (ProductVariant v : candidates) {
+            if (!matchesFilter(v, filter)) continue;
+            if (filter.inStock() && available.getOrDefault(v.getId(), 0L) < 1) continue;
             map.putIfAbsent(v.getProduct().getId(), v);
         }
         return map;
+    }
+
+    private static boolean matchesFilter(ProductVariant v, ProductSearchFilter filter) {
+        long price = v.getCurrentPrice().longValue();
+        return (filter.minPrice() == null || price >= filter.minPrice())
+                && (filter.maxPrice() == null || price <= filter.maxPrice())
+                && (filter.cpu() == null || filter.cpu().equals(v.getCpu()))
+                && (filter.gpu() == null || filter.gpu().equals(v.getGpu()))
+                && (filter.ramGb() == null || filter.ramGb().equals(v.getRamGb()))
+                && (filter.storageGb() == null || filter.storageGb().equals(v.getStorageGb()));
     }
 
     /** Giá cũ (cao hơn giá hiện tại) của các cấu hình vừa được giảm giá. */
@@ -138,7 +181,8 @@ class CatalogServiceImpl implements CatalogService {
             }
         }
         return new ProductCard(r.id(), r.name(), r.brand(), price, old, sale,
-                v == null ? List.of() : specs(v), r.thumbnailUrl());
+                v == null ? List.of() : specs(v), r.thumbnailUrl(),
+                v == null ? null : v.getColor().getName(), v == null ? null : v.getColor().getHexCode());
     }
 
     /** Chip cấu hình ngắn gọn: CPU, RAM, ổ cứng, và card rời nếu có. */

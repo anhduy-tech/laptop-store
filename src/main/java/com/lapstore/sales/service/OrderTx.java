@@ -85,6 +85,8 @@ public class OrderTx {
         CustomerOrder o = load(orderId);
         if (!"NEW".equals(o.getStatus()))
             throw new BusinessException("Chỉ xác nhận được đơn ở trạng thái NEW.");
+        if (!"UNPAID".equals(o.getPaymentStatus()) && !"PAID".equals(o.getPaymentStatus()))
+            throw new BusinessException("Chưa thể xác nhận đơn khi thanh toán ngân hàng chưa hoàn tất.");
         for (OrderItem it : items(orderId)) {
             Long variantId = it.getVariant().getId();
             long serialHeld = serialHolds(orderId, variantId).size();
@@ -215,15 +217,17 @@ public class OrderTx {
             red.setUsedAt(now);
         }
 
-        Payment p = new Payment();
-        p.setOrder(o);
-        p.setMethod("DELIVERY".equals(o.getFulfillmentMethod()) ? "COD" : "CASH");
-        p.setPaymentType("FULL");
-        p.setAmount(o.getTotalAmount());
-        p.setStatus("PAID");
-        p.setReceivedBy(u);
-        p.setPaidAt(now);
-        em.persist(p);
+        if (!"PAID".equals(o.getPaymentStatus())) {
+            Payment p = new Payment();
+            p.setOrder(o);
+            p.setMethod("DELIVERY".equals(o.getFulfillmentMethod()) ? "COD" : "CASH");
+            p.setPaymentType("FULL");
+            p.setAmount(o.getTotalAmount());
+            p.setStatus("PAID");
+            p.setReceivedBy(u);
+            p.setPaidAt(now);
+            em.persist(p);
+        }
 
         o.setPaymentStatus("PAID");
         o.setCompletedAt(now);
@@ -255,6 +259,12 @@ public class OrderTx {
             vouchers.release(r.getVoucher().getId());
             r.setStatus("RELEASED");
         });
+        List<Payment> pendingBankPayments = em.createQuery(
+                "select p from Payment p where p.order.id = :id and p.method = 'BANK_TRANSFER' "
+                        + "and p.status in ('PENDING', 'FAILED')",
+                Payment.class).setParameter("id", orderId).getResultList();
+        pendingBankPayments.forEach(p -> p.setStatus("CANCELLED"));
+        if (!pendingBankPayments.isEmpty()) o.setPaymentStatus("CANCELLED");
         String why = reason == null || reason.isBlank() ? "Nhân viên hủy đơn" : reason.trim();
         o.setCancelReason(why.length() > 255 ? why.substring(0, 255) : why);
         String from = o.getStatus();

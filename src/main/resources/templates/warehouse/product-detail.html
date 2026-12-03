@@ -39,12 +39,13 @@
       <td class="whitespace-nowrap" th:text="${v.ramGb} + ' GB'">16 GB</td>
       <td class="whitespace-nowrap" th:text="${v.storageGb >= 1024 and v.storageGb % 1024 == 0} ? (${v.storageGb / 1024} + ' TB') : (${v.storageGb} + ' GB')">512 GB</td>
       <td class="text-right"><span th:replace="~{fragments/ui :: money(${v.price})}"></span></td>
-      <td class="text-right tabular-nums"><span class="font-semibold" th:text="${v.onHand}">0</span>
-        <span class="text-slate-400"> / <span th:text="${v.held}">0</span></span>
+      <td class="text-right tabular-nums"><span class="font-semibold" th:text="${v.onHand}" th:attr="data-stock-variant=${v.variantId},data-stock-field='totalOnHand'">0</span>
+        <span class="text-slate-400"> / <span th:text="${v.held}" th:attr="data-stock-variant=${v.variantId},data-stock-field='totalHeld'">0</span></span>
         <span th:if="${v.lowStock()}" class="badge badge-amber ml-1">Sắp hết</span></td>
       <td><span th:replace="~{fragments/ui :: badge(${v.status})}"></span></td>
       <td class="whitespace-nowrap text-right">
         <a class="btn-ghost btn-sm" th:href="@{/staff/warehouse/stock(q=${v.sku})}">Tồn</a>
         <a class="btn-secondary btn-sm" th:href="@{/staff/warehouse/products/{id}/edit(id=${v.variantId})}"
            th:if="${preview == true or #authorization.expression('hasAuthority(''PRODUCT_MANAGE'')')}">Sửa</a></td></tr></tbody></table></div>
+<script th:src="@{/js/live-stock.js}" data-ws="/staff/warehouse/ws/stock"></script>
 </section></body></html>

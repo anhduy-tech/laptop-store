@@ -1,10 +1,11 @@
 <html th:replace="~{layout/shop :: layout(~{::title}, ~{::section})}" xmlns:th="http://www.thymeleaf.org">
 <head><title>Tra cứu đơn hàng – Lapstore</title></head>
 <body>
-<section class="mx-auto max-w-2xl">
-  <h1 class="page-title">Tra cứu đơn hàng</h1>
-  <p class="page-sub mb-6">Nhập mã đơn và số điện thoại đã dùng khi đặt hàng.</p>
-  <form th:action="@{/shop/orders/lookup}" method="get" class="card grid gap-4 sm:grid-cols-3 sm:items-end">
+<section class="store-lookup-page">
+  <div class="store-page-heading">
+    <div><p class="catalog-kicker">Hỗ trợ đơn hàng</p><h1 class="catalog-title">Tra cứu đơn hàng</h1><p class="page-sub">Nhập mã đơn và số điện thoại đã dùng khi đặt hàng.</p></div>
+  </div>
+  <form th:action="@{/shop/orders/lookup}" method="get" class="store-lookup-form">
     <div><label class="label" for="code">Mã đơn</label><input class="input-field" id="code" name="code" th:value="${code}" required="required" placeholder="LS2611-0001"/></div>
     <div><label class="label" for="phone">Số điện thoại</label><input class="input-field" id="phone" name="phone" th:value="${phone}" required="required" type="tel"/></div>
     <button class="btn-primary" type="submit"><svg th:replace="~{fragments/ui :: icon('search','size-5')}"></svg>Tra cứu</button>
@@ -12,7 +13,7 @@
 
   <div th:if="${notFound}" class="alert alert-error mt-6" role="alert">Không tìm thấy đơn hàng. Vui lòng kiểm tra lại mã đơn và số điện thoại.</div>
 
-  <div th:if="${order != null}" class="card mt-6 space-y-4">
+  <div th:if="${order != null}" class="store-lookup-result">
     <div class="flex items-center justify-between">
       <div><p class="text-xs text-slate-500">Mã đơn</p><p class="text-xl font-bold" th:text="${order.code}">LS-0001</p></div>
       <span th:replace="~{fragments/ui :: badge(${order.status})}"></span>
@@ -22,7 +23,17 @@
       <tbody><tr th:each="i : ${order.items}"><td th:text="${i.variantName}">Variant</td><td class="text-center" th:text="${i.quantity}">1</td>
         <td class="text-right"><span th:replace="~{fragments/ui :: money(${i.unitPrice * i.quantity})}"></span></td></tr></tbody>
     </table></div>
-    <p class="text-right text-lg font-extrabold"><span class="mr-2 text-sm font-medium text-slate-500">Tổng:</span><span th:replace="~{fragments/ui :: money(${order.total})}"></span></p>
+    <p class="text-right text-lg font-bold"><span class="mr-2 text-sm font-medium text-slate-500">Tổng:</span><span th:replace="~{fragments/ui :: money(${order.total})}"></span></p>
+    <section class="store-order-history" aria-labelledby="order-history-heading">
+      <h2 id="order-history-heading" class="text-lg font-bold">Lịch sử đơn hàng</h2>
+      <ol th:if="${!order.history.isEmpty()}" class="store-order-timeline">
+        <li th:each="step : ${order.history}">
+          <span class="store-order-timeline-dot" aria-hidden="true"></span>
+          <div><strong th:text="${step.label}">Đang xử lý</strong><time th:text="${step.changedAt}">03/12/2026</time></div>
+        </li>
+      </ol>
+      <p th:if="${order.history.isEmpty()}" class="hint">Chưa có cập nhật lịch sử cho đơn hàng này.</p>
+    </section>
   </div>
 </section>
 </body>

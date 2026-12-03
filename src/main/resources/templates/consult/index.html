@@ -10,4 +10,15 @@
       <div class="flex flex-col items-end gap-1"><span th:replace="~{fragments/ui :: badge(${s.mode})}"></span><span th:replace="~{fragments/ui :: badge(${s.status})}"></span></div>
     </a>
   </div>
+  <script th:inline="none">
+  (function () {
+    var timer, ws;
+    function open() {
+      ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/staff/consult/ws?inbox=1');
+      ws.onmessage = function () { clearTimeout(timer); timer = setTimeout(function () { location.reload(); }, 400); };
+      ws.onclose = function () { setTimeout(open, 3000); };
+    }
+    open();
+  })();
+  </script>
 </section></body></html>

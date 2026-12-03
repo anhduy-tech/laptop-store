@@ -2,9 +2,10 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <script>try { var savedTheme = document.cookie.match(/(?:^|; )lap_theme=(dark|light)(?:;|$)/); document.documentElement.dataset.theme = savedTheme ? savedTheme[1] : (localStorage.getItem('lap_theme') === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
+  <script>try { var savedTheme = document.cookie.match(/(?:^|; )lap_theme=(dark|light)(?:;|$)/); document.documentElement.dataset.theme = savedTheme ? savedTheme[1] : (localStorage.getItem('lap_theme') || 'light'); } catch (e) {}</script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/theme.css}"/>
   <title>Preview 26 màn hình – Lapstore</title>
 </head>
 <body class="min-h-screen">

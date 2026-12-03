@@ -5,24 +5,48 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}"/>
   <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}"/>
-  <script>try { var savedTheme = document.cookie.match(/(?:^|; )lap_theme=(dark|light)(?:;|$)/); document.documentElement.dataset.theme = savedTheme ? savedTheme[1] : (localStorage.getItem('lap_theme') === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
+  <script>try { var savedTheme = document.cookie.match(/(?:^|; )lap_theme=(dark|light)(?:;|$)/); document.documentElement.dataset.theme = savedTheme ? savedTheme[1] : (localStorage.getItem('lap_theme') || 'light'); } catch (e) {}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin"/>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/theme.css}"/>
   <title th:replace="${title}">Lapstore</title>
 </head>
 <body class="flex min-h-screen flex-col">
+<div class="shop-topline">
+  Giao hàng tận nơi 30.000₫ <span aria-hidden="true">·</span> Nhận tại cửa hàng miễn phí
+  <a th:href="@{/shop#dich-vu}">Xem cách mua hàng</a>
+</div>
 <header class="shop-header">
   <div class="shop-header-inner">
     <a th:href="@{/shop}" class="shop-brand" aria-label="Lapstore - Trang chủ">
-      <span class="grid size-9 place-items-center rounded-lg bg-brand-600 text-white"><svg th:replace="~{fragments/ui :: icon('laptop','size-5')}"></svg></span>
-      <span>Lap<span class="text-brand-600">store</span></span>
+      <span class="shop-brand-mark">L</span>
+      <span>Lapstore</span>
     </a>
     <nav class="shop-nav" aria-label="Điều hướng chính">
       <a th:href="@{/shop}" class="shop-nav-link">Laptop</a>
-      <a th:href="@{/shop/orders/lookup}" class="shop-nav-link">Tra cứu đơn</a>
-      <a th:href="@{/shop/returns}" class="shop-nav-link hidden sm:inline-flex">Đổi trả</a>
+      <a th:href="@{/shop#uu-dai}" class="shop-nav-link hidden sm:inline-flex">Ưu đãi</a>
+      <a th:href="@{/shop#dich-vu}" class="shop-nav-link hidden sm:inline-flex">Dịch vụ</a>
+      <a th:href="@{/shop#ve-lapstore}" class="shop-nav-link hidden md:inline-flex">Về Lapstore</a>
+      <a th:href="@{/shop/orders/lookup}" class="shop-nav-link hidden lg:inline-flex">Tra cứu đơn</a>
+      <details class="shop-mobile-menu">
+        <summary aria-label="Mở menu điều hướng">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </summary>
+        <div class="shop-mobile-menu-panel">
+          <a th:href="@{/shop}">Laptop</a>
+          <a th:href="@{/shop#uu-dai}">Ưu đãi</a>
+          <a th:href="@{/shop#dich-vu}">Dịch vụ</a>
+          <a th:href="@{/shop#ve-lapstore}">Về Lapstore</a>
+          <a th:href="@{/shop/orders/lookup}">Tra cứu đơn</a>
+          <a th:href="@{/shop/returns}">Đổi trả</a>
+          <a th:href="@{/shop/warranty}">Bảo hành</a>
+        </div>
+      </details>
       <a th:href="@{/shop/cart}" class="shop-cart">
         <svg th:replace="~{fragments/ui :: icon('cart','size-5')}"></svg><span>Giỏ</span>
         <span th:if="${cartCount != null and cartCount > 0}" th:text="${cartCount}"
@@ -36,18 +60,41 @@
 </header>
 
 <main class="flex-1">
-  <div class="mx-auto w-full max-w-[1600px] px-4 py-6 lg:px-6 lg:py-8">
+  <div class="shop-page mx-auto w-full max-w-[1440px] px-4 py-6 lg:px-8 lg:py-10">
     <div th:replace="~{fragments/alerts :: flash}"></div>
     <th:block th:insert="${content}"></th:block>
   </div>
 </main>
 
-<footer class="border-t border-slate-200 bg-white">
-  <div class="mx-auto flex w-full max-w-[1600px] flex-col items-center justify-between gap-2 px-4 py-6 text-sm text-slate-500 lg:px-6 sm:flex-row">
-    <p>© 2026 Lapstore — Laptop chính hãng, bảo hành tận nơi.</p>
-    <p><span class="font-medium text-slate-700">Hotline:</span> 1900 0000 · 08:00–21:00 mỗi ngày</p>
+<footer class="shop-footer">
+  <div class="shop-footer-inner mx-auto w-full max-w-[1440px] px-4 py-8 lg:px-8">
+    <div class="shop-footer-about">
+      <a th:href="@{/shop}" class="shop-footer-brand"><span class="shop-brand-mark">L</span> Lapstore</a>
+      <p>Lựa chọn công nghệ rõ ràng, phù hợp với công việc và cuộc sống mỗi ngày.</p>
+    </div>
+    <div class="shop-footer-column">
+      <strong>Sản phẩm</strong>
+      <a th:href="@{/shop}">Laptop đang bán</a>
+      <a th:href="@{/shop/cart}">Giỏ hàng</a>
+    </div>
+    <div class="shop-footer-column">
+      <strong>Hỗ trợ</strong>
+      <a th:href="@{/shop/orders/lookup}">Tra cứu đơn hàng</a>
+      <a th:href="@{/shop/returns}">Đổi trả</a>
+      <a th:href="@{/shop/warranty}">Bảo hành</a>
+    </div>
+    <div class="shop-footer-column">
+      <strong>Liên hệ</strong>
+      <span><b>Hotline</b> 1900 0000</span>
+      <span>08:00–21:00 mỗi ngày</span>
+    </div>
+    <div class="shop-footer-bottom">
+      <span>© Lapstore · Laptop chính hãng, thông tin minh bạch.</span>
+      <span>Giao tận nơi · Nhận tại cửa hàng · Thanh toán linh hoạt</span>
+    </div>
   </div>
 </footer>
+<div th:replace="~{fragments/chat-widget :: widget}"></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle">
   <form method="dialog" class="confirm-dialog-body">

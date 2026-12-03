@@ -2,40 +2,38 @@
 <head><title>Giỏ hàng – Lapstore</title></head>
 <body>
 <section>
-  <div class="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
-    <div><p class="catalog-kicker">Đơn hàng của bạn</p><h1 class="catalog-title">Giỏ hàng</h1></div>
-    <a th:href="@{/shop}" class="text-sm font-medium text-brand-800 hover:text-brand-900">Tiếp tục mua sắm</a>
+  <div class="store-page-heading">
+    <div><p class="catalog-kicker">Đơn hàng của bạn</p><h1 class="catalog-title">Giỏ hàng</h1><p class="page-sub">Kiểm tra lại cấu hình trước khi thanh toán.</p></div>
+    <a th:href="@{/shop}" class="store-text-link"><svg th:replace="~{fragments/ui :: icon('back','size-4')}"></svg>Tiếp tục mua sắm</a>
   </div>
   <div th:if="${items == null or items.isEmpty()}">
     <div th:replace="~{fragments/ui :: empty('Giỏ hàng đang trống')}"></div>
-    <div class="mt-4"><a th:href="@{/shop}" class="btn-primary">Xem laptop</a></div>
+    <div class="store-empty-action"><a th:href="@{/shop}" class="btn-primary">Khám phá laptop</a></div>
   </div>
-  <div th:if="${items != null and !items.isEmpty()}" class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-    <div class="table-wrap">
-      <table class="tbl">
-        <thead><tr><th>Sản phẩm</th><th class="text-right">Đơn giá</th><th class="text-center">SL</th><th class="text-right">Thành tiền</th><th></th></tr></thead>
-        <tbody>
-          <tr th:each="i : ${items}">
-            <td class="font-medium" th:text="${i.variantName}">Variant</td>
-            <td class="text-right"><span th:replace="~{fragments/ui :: money(${i.unitPrice})}"></span></td>
-            <td class="text-center" th:text="${i.quantity}">1</td>
-            <td class="text-right font-semibold"><span th:replace="~{fragments/ui :: money(${i.unitPrice * i.quantity})}"></span></td>
-            <td class="text-right">
-              <form th:action="@{/shop/cart/items/{id}/delete(id=${i.id})}" method="post">
-                <button class="btn-ghost btn-sm !text-red-600" type="submit" aria-label="Xóa"><svg th:replace="~{fragments/ui :: icon('trash','!size-4')}"></svg></button>
-              </form>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+  <div th:if="${items != null and !items.isEmpty()}" class="store-cart-layout">
+    <div class="store-cart-items">
+      <div class="store-cart-item" th:each="i : ${items}">
+        <span class="store-cart-product-icon"><svg th:replace="~{fragments/ui :: icon('laptop','size-5')}"></svg></span>
+        <div class="store-cart-product"><span class="store-cart-eyebrow">Laptop · Cấu hình</span><h2 th:text="${i.variantName}">Tên laptop / cấu hình</h2><p>Số lượng tối đa 10 mỗi cấu hình.</p></div>
+        <form class="store-cart-quantity" th:action="@{/shop/cart/items/{id}(id=${i.id})}" method="post">
+          <label th:for="|quantity-${i.id}|">Số lượng</label>
+          <div><input class="input-field" th:id="|quantity-${i.id}|" type="number" name="quantity" min="1" max="10" required="required" th:value="${i.quantity}"/>
+            <button type="submit" class="store-cart-update">Cập nhật</button></div>
+        </form>
+        <div class="store-cart-price"><span>Đơn giá</span><strong><span th:replace="~{fragments/ui :: money(${i.unitPrice})}"></span></strong></div>
+        <div class="store-cart-total"><span>Thành tiền</span><strong><span th:replace="~{fragments/ui :: money(${i.unitPrice * i.quantity})}"></span></strong></div>
+        <form th:action="@{/shop/cart/items/{id}/delete(id=${i.id})}" method="post">
+          <button class="store-cart-remove" type="submit" aria-label="Xóa sản phẩm khỏi giỏ"><svg th:replace="~{fragments/ui :: icon('trash','size-4')}"></svg></button>
+        </form>
+      </div>
     </div>
-    <aside class="card h-fit space-y-4">
-      <h2 class="border-b border-slate-200 pb-3 font-semibold">Tóm tắt đơn hàng</h2>
-      <div class="flex justify-between text-sm text-slate-600"><span>Tổng cộng</span>
-        <span class="text-lg font-bold tabular-nums text-slate-900"><span th:replace="~{fragments/ui :: money(${total})}"></span></span></div>
-      <p class="text-xs leading-5 text-slate-500">Giá được xác nhận lần cuối trước khi đặt hàng. Chọn nhận tại cửa hàng hoặc giao hàng ở bước thanh toán.</p>
-      <a th:href="@{/shop/checkout}" class="btn-primary btn-lg w-full">Thanh toán</a>
-      <a th:href="@{/shop}" class="btn-secondary w-full">Tiếp tục mua sắm</a>
+    <aside class="store-order-summary">
+      <div class="store-summary-heading"><span class="store-summary-icon"><svg th:replace="~{fragments/ui :: icon('receipt','size-5')}"></svg></span><h2>Tóm tắt đơn hàng</h2></div>
+      <div class="store-summary-line"><span>Số lượng</span><strong th:text="${#aggregates.sum(items.![quantity])} + ' sản phẩm'">1 sản phẩm</strong></div>
+      <div class="store-summary-total"><span>Tạm tính</span><strong><span th:replace="~{fragments/ui :: money(${total})}"></span></strong></div>
+      <p class="store-summary-note">Giá được xác nhận lần cuối trước khi đặt hàng. Chọn nhận tại cửa hàng hoặc giao hàng ở bước thanh toán.</p>
+      <a th:href="@{/shop/checkout}" class="btn-primary btn-lg w-full">Tiến hành thanh toán <svg th:replace="~{fragments/ui :: icon('chevron-right','size-4')}"></svg></a>
+      <div class="store-summary-secure"><svg th:replace="~{fragments/ui :: icon('lock','size-4')}"></svg> Thông tin đơn hàng được bảo mật</div>
     </aside>
   </div>
 </section>

@@ -8,7 +8,9 @@ Hệ thống quản lý và bán laptop cho cửa hàng/chuỗi nhỏ, bán **t�
 ![Tailwind](https://img.shields.io/badge/Tailwind%20CSS-4-38BDF8)
 ![Status](https://img.shields.io/badge/status-in%20development-yellow)
 
-> **Tình trạng hiện tại:** giao diện (26 màn hình), schema CSDL (68 bảng), entity và các controller cơ bản đã xong. Tầng service (nghiệp vụ) **chưa cài đặt**, hiện được thay bằng stub nên các thao tác ghi sẽ báo "chưa sẵn sàng". Xem [Tiến độ & Danh sách công việc](#tiến-độ--danh-sách-công-việc).
+> **Tình trạng hiện tại:** giao diện, schema CSDL (68 bảng), entity, controller và hầu hết tầng service đã cài đặt; không còn stub nào trong `ServiceStubConfig`. Phần lớn chưa chạy thử với Oracle thật. Còn thiếu: chat realtime/AI (điểm cộng), email, bảo hành, các test tranh chấp và CI. Xem [Tiến độ & Danh sách công việc](#tiến-độ--danh-sách-công-việc).
+>
+> **Giao diện (VERDANT V3):** các trang shop, staff, admin và POS dùng chung phong cách từ `UI/V3` qua `src/main/resources/static/css/theme.css`: nền Cloud, chữ Ink, điều hướng/CTA Deep Forest, điểm nhấn Emerald, card bo 20–24px và form dễ đọc. Token Tailwind đồng bộ trong `src/main/frontend/input.css`; mặc định hiển thị sáng, chế độ tối bật/tắt ngay trong sidebar. Khung nhân viên dùng sidebar cố định, web bar có tìm kiếm theo bảng, modal bộ lọc và trạng thái trang được lưu trong session trình duyệt khi chuyển từ sidebar. Xem [`docs/ui-kit-spec.md`](docs/ui-kit-spec.md) để biết cách áp dụng. Shop lọc theo giá, CPU/GPU, RAM/ổ cứng và tồn kho; checkout có thể chọn chi nhánh đang đủ hàng, tra cứu đơn có lịch sử trạng thái và có form tra cứu yêu cầu đổi trả. Thanh toán ngân hàng là mô phỏng nội bộ cho bài tập, không kết nối ngân hàng thật. Khi chưa có ảnh thật, shop dựng hình laptop bằng CSS theo mẫu VERDANT; ảnh thật được tải lên từ form sản phẩm và lưu trong `uploads/products/`. Phí giao hàng cần chốt chính sách trước khi tính.
 
 ---
 
@@ -269,7 +271,7 @@ Thứ tự bên dưới bám theo **12 bước dựng dự án** và thứ tự 
   *Xong khi: `java -version` ra 25, kết nối được PDB `LAPTOP`.*
 - [ ] Bỏ mật khẩu mặc định trong `application.yml`, bắt buộc đọc từ `DB_PASSWORD`
 - [x] Thêm `ArchitectureTest` (ArchUnit) để khóa luật phụ thuộc controller -> service -> repo
-- [ ] Viết `.env.example` / hướng dẫn biến môi trường cho thành viên mới
+- [x] Viết `.env.example` / hướng dẫn biến môi trường cho thành viên mới
 
 ### Bước 3–4 · Nền tảng & bảo mật
 
@@ -283,7 +285,7 @@ Thứ tự bên dưới bám theo **12 bước dựng dự án** và thứ tự 
 
 ### Bước 5 · Danh mục & giá
 
-- [x] Repository cho catalog: product, variant, price_history, tìm kiếm có phân trang (chưa làm thuộc tính, ảnh)
+- [x] Repository cho catalog: product, variant, price_history, tìm kiếm có phân trang và lọc theo hãng, giá, CPU/GPU, RAM/ổ cứng, tồn kho
 - [x] `CatalogService`: danh sách có lọc/phân trang, chi tiết sản phẩm, chọn variant (UC-C01)
 - [x] `PriceHistoryService`: đề xuất giá `PENDING` -> duyệt -> đóng `effective_to` bản cũ (BR-06)
 - [x] Từ chối đề xuất giá có khoảng hiệu lực chồng nhau
@@ -312,9 +314,9 @@ Thứ tự bên dưới bám theo **12 bước dựng dự án** và thứ tự 
 
 - [x] `CounterCheckoutService`: mở đơn nháp quầy (mỗi nhân viên tối đa 5 đơn mở cùng lúc (tab), không bắt buộc chấm công), thu tiền (tiền mặt có khách đưa/tiền thối, chuyển khoản, quẹt thẻ; cần chấm công trước khi chốt), chọn khách, voucher + khuyến mãi, popup chọn sản phẩm theo cấu hình, xem trước hóa đơn, hold -> `CONVERTED`, serial -> `SOLD`, chốt giá snapshot từ `price_history` APPROVED đang hiệu lực, bảo hành, trừ `on_hand`/`held_qty`, `order_status_history` *(chưa chạy thử)*
 - [x] `CartService` và giỏ hàng khách (session) *(chưa chạy thử)*
-- [x] `OnlineOrderService`: checkout không cần đăng nhập, giữ số lượng, snapshot giá từng dòng *(chưa chạy thử)*
+- [x] `OnlineOrderService`: checkout không cần đăng nhập, chọn chi nhánh nhận đủ tồn, giữ số lượng, snapshot giá từng dòng; COD hoặc ngân hàng giả lập thành công/thất bại *(không có giao dịch thật)*
 - [x] `OrderService`: xác nhận · gán serial · hoàn tất · hủy (kèm lý do), ghi `order_status_history` *(chưa chạy thử)*
-- [x] `OrderQueryService`: danh sách đơn, chi tiết, tra cứu theo mã đơn + SĐT (BR-08) *(chưa chạy thử)*
+- [x] `OrderQueryService`: danh sách đơn, chi tiết, tra cứu theo mã đơn + SĐT và lịch sử trạng thái (BR-08)
 - [x] Hóa đơn PDF (`/staff/sales/orders/{id}/invoice.pdf`) bằng OpenPDF, font DejaVu nhúng ở `resources/fonts` (đơn COMPLETED) *(chưa chạy thử)*
 - [ ] Test tranh chấp: nhiều đơn online cùng tranh vài máy cuối
   *Xong khi: đặt online 1 máy -> `held_qty` +1; nhân viên xác nhận và gán serial -> serial `SOLD`, lịch sử trạng thái đủ dòng.*
@@ -329,8 +331,9 @@ Thứ tự bên dưới bám theo **12 bước dựng dự án** và thứ tự 
 
 ### Bước 10 · Realtime, chat, AI *(điểm cộng)*
 
-- [ ] `ChatService`: phiên chat HUMAN, gửi/nhận tin nhắn
-- [ ] WebSocket/STOMP cho chat và cập nhật "máy đang giữ" theo thời gian thực
+- [x] `ChatService` (phía nhân viên): danh sách phiên, xem tin, trả lời; ai trả lời trước thì nhận phiên *(chưa chạy thử; chưa có phía khách để tạo phiên)*
+- [x] Chat tư vấn realtime bằng WebSocket thuần (`/ws/chat` cho khách, `/staff/consult/ws` cho nhân viên, gửi qua REST + nhận qua socket, tin chỉ đẩy sau commit) + widget chat phía khách *(chưa chạy thử)*
+- [x] Cập nhật tồn/"đang giữ" theo thời gian thực: `StockChanged` → `StockLiveHub` (gom 150 ms, đọc số thật ở luồng nền) → WebSocket `/staff/warehouse/ws/stock` (kho) và `/staff/sales/ws/stock` (quầy); trang tồn kho, danh sách/chi tiết sản phẩm và popup chọn máy ở quầy tự đổi số, có huy hiệu "Trực tiếp". Chưa live: huy hiệu "Đang giữ" từng serial và "Sắp hết" *(chưa chạy thử)*
 - [ ] Trợ lý AI dùng tool calling (chỉ trả giá/tồn đọc từ DB, không tự bịa), ghi `ai_tool_call_log`
 - [ ] Chuyển qua lại AI ↔ HUMAN
 
@@ -339,16 +342,17 @@ Thứ tự bên dưới bám theo **12 bước dựng dự án** và thứ tự 
 - [x] `StaffService`: tạo/khóa user, gán role, băm mật khẩu BCrypt (UC-A01)
 - [x] Xếp ca, chặn trùng khung giờ (UC-A02) — hiện ném `BusinessException`, chưa có lớp `ShiftConflictException` riêng
 - [x] Chấm công vào/ra theo ca, đối soát tiền đầu ca/doanh thu tiền mặt và xác nhận giao ca; cần chấm công vào ca trước khi chốt đơn quầy (BR-10)
-- [ ] `ReportingService`: báo cáo doanh thu/lãi ước tính theo ngày và chi nhánh, job tổng hợp `daily_sales_summary`
-- [ ] Dashboard admin hiển thị KPI thật
-- [ ] Xuất báo cáo Excel (`/admin/reports/export.xlsx`)
+- [x] `ReportingService`: báo cáo doanh thu/lãi ước tính theo ngày và chi nhánh, tính trực tiếp từ đơn COMPLETED theo giờ Việt Nam (lãi = doanh thu − giá vốn serial) *(chưa chạy thử)*
+- [x] Job tổng hợp `daily_sales_summary` / `daily_variant_sales` (`DailySummaryService` + `DailySummaryJob` chạy 00:10 giờ VN, idempotent, có test); màn báo cáo vẫn tính trực tiếp từ đơn, chưa đọc hai bảng này; `cancelled_orders` chưa tổng hợp
+- [x] Dashboard admin hiển thị KPI thật (`DashboardKpiService`, có test)
+- [x] Xuất báo cáo Excel (`/admin/reports/export.xlsx`) + nút "Xuất Excel" trên màn báo cáo *(chưa chạy thử)*
 - [ ] Gửi email bất đồng bộ (`@Async`) và thông báo trong hệ thống, chỉ gửi sau commit
 
 ### Bước 12 · Hậu mãi, kiểm thử, hoàn thiện
 
-- [ ] `AftersalesService`: tạo yêu cầu đổi trả (khớp mã đơn + SĐT + serial), cập nhật serial theo quyết định (BR-12)
-- [ ] Bảo hành cơ bản (`warranty_claim`)
-- [ ] Xử lý thủ công yêu cầu đổi trả ở phía nhân viên *(hiện chưa có màn hình)*
+- [x] `AftersalesService`: khách tạo yêu cầu (khớp mã đơn + SĐT + serial, đơn COMPLETED, trong `app.aftersales.return-window-days` = 7 ngày, serial thuộc đúng đơn, chưa có yêu cầu đang mở); nhân viên duyệt → nhận máy → chốt `RESTOCK`/`WARRANTY`/`DEFECTIVE` và cập nhật serial + tồn kho (BR-12). Có `AftersalesServiceImplTest` cho phần tạo yêu cầu *(chưa chạy thử với Oracle; mới ghi số tiền hoàn vào `refund_amount`, chưa tạo bản ghi `Refund`)*
+- [x] Bảo hành cơ bản (`warranty_claim`): khách tra cứu serial + SĐT tại `/shop/warranty` và tạo phiếu; nhân viên xử lý tại `/staff/sales/warranty` theo luồng RECEIVED → DIAGNOSING → REPAIRING ⇄ WAITING_PARTS → DONE → RETURNED (hoặc REJECTED), có `WarrantyServiceImplTest`
+- [x] Xử lý yêu cầu đổi trả ở phía nhân viên: `/staff/sales/returns`, mục menu "Đổi trả", quyền `ORDER_FULFILL` *(chưa chạy thử trên trình duyệt)*
 - [ ] Rà soát bảo mật: CSRF trên mọi form POST, không lộ dữ liệu đơn khác, kiểm tra quyền từng route
 - [ ] `./mvnw verify` chạy xanh
 - [ ] Chuẩn bị và chạy thử kịch bản demo
@@ -362,13 +366,13 @@ Thứ tự bên dưới bám theo **12 bước dựng dự án** và thứ tự 
 - [x] WH-06 Tồn kho theo chi nhánh (`/staff/warehouse/stock`) và danh sách serial từng cấu hình *(chưa chạy thử)*
 - [x] WH-07 Thuộc tính (`/staff/warehouse/attributes`): quản lý CPU/GPU/RAM/ổ cứng trên bảng `attribute_definition` + `attribute_option` có sẵn (không thêm bảng, không migration): xem số sản phẩm/biến thể đang dùng, thêm (chống trùng), sửa tên CPU/GPU (cập nhật luôn sản phẩm đang dùng), xóa khi không còn sản phẩm nào dùng *(chưa chạy thử)*
 - [x] WH-05b Chi tiết sản phẩm (`/staff/warehouse/products/{productId}`): thông tin chung, mọi biến thể kèm tồn kho; form sửa chọn CPU/GPU/RAM/ổ cứng từ danh sách *(chưa chạy thử)*
-- [x] Giao diện nhân viên: bố cục động (Sidebar ↔ Top menu, thu gọn/mở sidebar, menu kéo trên điện thoại), nút ⚙ Cài đặt, ô "Tìm nhanh" thành tìm sản phẩm thật (chỉ phân hệ kho) *(chưa chạy thử trên trình duyệt)*
-- [x] Hệ thống tab (iframe): mỗi trang một tab, giữ nguyên trạng thái khi chuyển tab (đang tick dở ở Nhập kho, sang Chuyển kho rồi quay lại vẫn còn), cảnh báo khi đóng tab có dữ liệu chưa lưu, "Đóng tất cả tab", tối đa 10 tab *(chưa chạy thử trên trình duyệt)*
+- [x] Giao diện nhân viên: sidebar cố định, thu gọn/mở được và menu kéo trên điện thoại; bỏ mục cài đặt và thanh tìm kiếm sản phẩm toàn cục
+- [x] Web bar tìm kiếm theo bảng, modal lọc cột và bộ lọc trang; bảng có STT, lựa chọn trạng thái nhận từ dữ liệu của trang và trạng thái biểu mẫu được lưu trong session khi điều hướng từ sidebar
 - [x] Bảng đẹp hơn và phân trang 12 dòng (serial 15 dòng) cho mọi danh sách; tìm kiếm trong Thuộc tính; form nhập chia section
 - [x] Migration V4: cho phép hai biến thể chỉ khác GPU (đổi ràng buộc unique, không thêm bảng/cột)
 - [x] Xem danh sách sản phẩm/biến thể đang dùng một giá trị thuộc tính (`/staff/warehouse/attributes/{id}/usage`, bấm vào số ở màn Thuộc tính) *(chưa chạy thử)*
 - [x] Nhận hàng chuyển kho: danh sách phiếu (`/staff/warehouse/transfers/list`, mặc định "đang vận chuyển") và chi tiết phiếu kèm nút "Đã nhận đủ hàng" (`/staff/warehouse/transfers/{code}`) *(chưa chạy thử)*
-- [x] Tab chi tiết/sửa sản phẩm ghi rõ tên sản phẩm/SKU; điều hướng sang trang đã có tab khác thì gộp tab; nút thu gọn nằm trong sidebar; thanh tìm kiếm là kính lúp bấm mới mở; top menu căn lề theo nội dung, bỏ thanh cuộn ngang
+- [x] Trang chi tiết/sửa sản phẩm ghi rõ tên sản phẩm/SKU; điều hướng qua sidebar giữ trạng thái trang trước để có thể quay lại mà không dùng thanh tab
 - [x] Nhập/xuất Excel bằng Apache POI: nút "Nhập từ Excel" đọc serial (nhập kho từng dòng biến thể, chuyển kho, kiểm kê; tự nhận cột theo tiêu đề, bỏ trùng/dòng trống, giữ số dài), tải file mẫu, xuất tồn kho / serial của một cấu hình (cột giá vốn theo quyền COST_VIEW) / kết quả kiểm kê *(chưa chạy thử)*
 - [x] Kiểm kê (WH-08, `/staff/warehouse/stocktakes`): tạo phiên theo chi nhánh (chụp danh sách máy hệ thống ghi đang còn hàng) → quét serial nhiều lần → đóng (chưa quét = Thiếu, máy ngoài danh sách = Dư) → áp dụng điều chỉnh (dư ở chi nhánh khác chuyển về; thiếu chuyển DEFECTIVE và trừ tồn vì schema chưa có trạng thái "mất"); quyền `STOCK_STOCKTAKE` (V5) *(chưa chạy thử)*
 - [x] Nhả giữ máy thủ công (`/staff/warehouse/serials/view` → nút "Nhả giữ máy", `POST /serials/release`): kho nhả hold ACTIVE của một serial khi nhân viên lỡ đóng trang lúc lên đơn quầy; `SerialHoldAdminService` lấy KeyedLock `serial:SN` rồi gọi `HoldTx.forceRelease`; chỉ nhả hold của đơn DRAFT hoặc hold không gắn đơn; quyền `STOCK_HOLD_RELEASE` (V6); danh sách `/serials` có nhãn "Đang giữ" và nút "Nhả" ngay trên dòng (quay lại đúng trang tìm kiếm) *(chưa chạy thử)*
@@ -378,7 +382,7 @@ Thứ tự bên dưới bám theo **12 bước dựng dự án** và thứ tự 
 - [ ] Danh sách phiếu nhập kho, ràng buộc chỉ chi nhánh đích mới được nhận hàng, trạng thái "mất" cho serial, upload ảnh sản phẩm, thêm màu/danh mục mới, màn nhận hàng chuyển kho, danh sách phiếu nhập/chuyển, nhập serial bằng Excel
 - [ ] Đưa WH-05 và AU-02 vào `/shop/_ui` và tài liệu thiết kế UI (hiện thiết kế gốc chỉ có 26 màn, thiếu hai màn này)
 
-- [ ] Gỡ stub trong `ServiceStubConfig` khi service tương ứng đã cài xong
+- [x] Gỡ stub trong `ServiceStubConfig` (đã xoá file, mọi service đều có bản cài đặt thật)
 - [ ] Bổ sung `LICENSE`
 - [ ] Thiết lập CI (GitHub Actions: build + test)
 - [ ] Ảnh chụp màn hình các phân hệ đưa vào README
