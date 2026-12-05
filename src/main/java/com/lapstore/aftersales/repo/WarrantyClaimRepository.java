@@ -20,7 +20,7 @@ public interface WarrantyClaimRepository extends JpaRepository<WarrantyClaim, Lo
     @EntityGraph(attributePaths = { "serial", "serial.variant", "serial.variant.product", "customer" })
     @Query("""
             select c from WarrantyClaim c
-            where (:status = '' or c.status = :status)
+            where (:status is null or c.status = :status)
             order by c.receivedAt desc, c.id desc
             """)
     List<WarrantyClaim> search(@Param("status") String status);

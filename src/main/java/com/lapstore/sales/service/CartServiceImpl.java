@@ -70,6 +70,17 @@ class CartServiceImpl implements CartService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public boolean isOrdered(String cartToken) {
+        if (cartToken == null || !TOKEN.matcher(cartToken).matches())
+            return false;
+        List<Long> ids = em.createQuery(
+                "select c.id from Cart c where c.cartToken = :t and c.status = 'ORDERED'", Long.class)
+                .setParameter("t", cartToken).setMaxResults(1).getResultList();
+        return !ids.isEmpty();
+    }
+
+    @Override
     @Transactional
     public void addItem(String cartToken, long variantId, int quantity) {
         if (quantity < 1)

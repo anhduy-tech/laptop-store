@@ -94,7 +94,8 @@ class WarrantyServiceImpl implements WarrantyService {
     @Transactional(readOnly = true)
     @PreAuthorize(FULFILL)
     public List<WarrantyRow> claims(String status) {
-        return claims.search(status == null ? "" : status.trim()).stream().map(c -> {
+        String filter = status == null || status.isBlank() ? null : status.trim();
+        return claims.search(filter).stream().map(c -> {
             CustomerOrder o = c.getSerial().getOrderItem() == null ? null : c.getSerial().getOrderItem().getOrder();
             String name = c.getCustomer() != null && c.getCustomer().getFullName() != null ? c.getCustomer().getFullName()
                     : o != null ? o.getCustomerName() : "—";

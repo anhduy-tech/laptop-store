@@ -64,7 +64,7 @@
           <span th:if="${h.toBranch != '' and (h.fromBranch == '' or h.fromBranch == h.toBranch)}">tại <b th:text="${h.toBranch}">B</b></span>
           <span th:if="${h.toBranch == '' and h.fromBranch != ''}">rời <b th:text="${h.fromBranch}">A</b></span>
           <span class="text-slate-400"
-                th:text="${h.refType == 'RECEIPT'} ? '· nhập kho' : (${h.refType == 'TRANSFER'} ? '· chuyển kho' : (${h.refType == 'STOCKTAKE'} ? '· kiểm kê' : (${h.refType == 'ORDER'} ? '· bán cho đơn' : (${h.refType != null} ? '· ' + ${h.refType} : '')))}"></span>
+                th:text="${h.refType == 'RECEIPT'} ? '· nhập kho' : (${h.refType == 'TRANSFER'} ? '· chuyển kho' : (${h.refType == 'STOCKTAKE'} ? '· kiểm kê' : (${h.refType == 'ORDER'} ? '· bán cho đơn' : (${h.refType != null} ? '· ' + h.refType : '')))}"></span>
           <span th:if="${h.refType == 'ORDER' and h.refCode != null}" class="font-mono text-xs font-semibold text-slate-700" th:text="${h.refCode}">CT</span>
           <a th:if="${h.refType == 'TRANSFER' and h.refCode != null}" class="font-mono text-xs text-brand-700 underline" data-newtab="true"
              th:attr="data-title='Phiếu ' + ${h.refCode}" th:href="@{/staff/warehouse/transfers/{c}(c=${h.refCode})}" th:text="${h.refCode}">CK</a>

@@ -5,22 +5,19 @@ import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 
 import com.lapstore.chat.domain.ChatSession;
 
 public interface ChatSessionRepository extends JpaRepository<ChatSession, Long> {
 
-    /** Phiên của tôi hoặc chưa ai nhận (chỉ phiên chat với nhân viên), mới nhất trước. */
+    /** Hàng đợi phiên chat với nhân viên chưa được tiếp nhận. */
     @EntityGraph(attributePaths = { "customer", "assignedStaff" })
-    @Query("""
-            select s from ChatSession s
-            where s.chatType = 'HUMAN'
-              and (s.assignedStaff is null or s.assignedStaff.username = :username)
-            order by s.id desc
-            """)
-    List<ChatSession> visibleTo(@Param("username") String username, Pageable page);
+    List<ChatSession> findByChatTypeAndAssignedStaffIsNullOrderByIdDesc(String chatType, Pageable page);
+
+    /** Phiên đã được tiếp nhận bởi nhân viên hiện tại. */
+    @EntityGraph(attributePaths = { "customer", "assignedStaff" })
+    List<ChatSession> findByChatTypeAndAssignedStaff_UsernameOrderByIdDesc(
+            String chatType, String username, Pageable page);
 
     @EntityGraph(attributePaths = { "customer", "assignedStaff" })
     java.util.Optional<ChatSession> findWithCustomerById(Long id);

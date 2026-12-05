@@ -70,7 +70,7 @@ class CheckoutController {
                     form.getReceiveMethod(), delivery ? form.getAddress().trim() : null,
                     Text.blankToNull(form.getVoucherCode()), CartSession.checkoutSubtotal(session),
                     delivery ? null : form.getPickupBranchId(), form.getPaymentMethod()));
-            CartSession.clearCheckoutSubtotal(session);
+            CartSession.newCart(session);
             if ("BANK_TRANSFER".equals(form.getPaymentMethod())) {
                 session.setAttribute(MOCK_BANK_ORDER_SESSION, code);
                 return "redirect:/shop/payments/bank/" + code;

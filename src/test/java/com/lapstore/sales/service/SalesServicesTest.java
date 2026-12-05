@@ -28,6 +28,21 @@ import jakarta.persistence.TypedQuery;
 class SalesServicesTest {
 
     @Test
+    void detectsOrderedCartTokenForSessionRecovery() {
+        EntityManager em = mock(EntityManager.class);
+        CartServiceImpl service = new CartServiceImpl(em, mock(PriceHistoryRepository.class),
+                mock(InventoryBalanceRepository.class));
+        TypedQuery<Long> query = mock(TypedQuery.class);
+        when(em.createQuery("select c.id from Cart c where c.cartToken = :t and c.status = 'ORDERED'", Long.class))
+                .thenReturn(query);
+        when(query.setParameter("t", "11111111-1111-1111-1111-111111111111")).thenReturn(query);
+        when(query.setMaxResults(1)).thenReturn(query);
+        when(query.getResultList()).thenReturn(List.of(6L));
+
+        assertThat(service.isOrdered("11111111-1111-1111-1111-111111111111")).isTrue();
+    }
+
+    @Test
     void cartAddAndViewComputesTotalAndChecksStock() {
         EntityManager em = mock(EntityManager.class);
         PriceHistoryRepository prices = mock(PriceHistoryRepository.class);

@@ -5,6 +5,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
@@ -57,11 +58,15 @@ class ChatServiceImpl implements ChatService {
     @Transactional(readOnly = true)
     @PreAuthorize(CONSULT)
     public List<ChatSessionRow> sessions(String username) {
-        return sessions.visibleTo(username, PageRequest.of(0, MAX_SESSIONS)).stream().map(s -> {
-            String last = messages.findFirstBySession_IdOrderBySentAtDescIdDesc(s.getId())
-                    .map(m -> FMT.format(m.getSentAt())).orElse("");
-            return new ChatSessionRow(s.getId(), nameOf(s), s.getChatType(), s.getStatus(), last);
-        }).toList();
+        var page = PageRequest.of(0, MAX_SESSIONS);
+        return Stream.concat(
+                sessions.findByChatTypeAndAssignedStaffIsNullOrderByIdDesc("HUMAN", page).stream(),
+                sessions.findByChatTypeAndAssignedStaff_UsernameOrderByIdDesc("HUMAN", username, page).stream())
+                .limit(MAX_SESSIONS).map(s -> {
+                    String last = messages.findFirstBySession_IdOrderBySentAtDescIdDesc(s.getId())
+                            .map(m -> FMT.format(m.getSentAt())).orElse("");
+                    return new ChatSessionRow(s.getId(), nameOf(s), s.getChatType(), s.getStatus(), last);
+                }).toList();
     }
 
     @Override
