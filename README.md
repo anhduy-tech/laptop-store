@@ -8,10 +8,10 @@ Hệ thống quản lý và bán laptop cho cửa hàng/chuỗi nhỏ, bán **t�
 ![Tailwind](https://img.shields.io/badge/Tailwind%20CSS-4-38BDF8)
 ![Status](https://img.shields.io/badge/status-in%20development-yellow)
 
+> **Cập nhật CSDL:** Flyway đã **tắt** (`spring.flyway.enabled=false`). CSDL được dựng bằng script SQL*Plus trong [`db/`](db/README.md) chia 3 phần: khởi tạo, truy vấn, quản trị. Mỗi cổng của ứng dụng có thể dùng tài khoản Oracle riêng, xem [bảo mật CSDL theo cổng](docs/BAO_MAT_DB_THEO_VAI_TRO.md); kịch bản bảo vệ môn Công nghệ Oracle ở [docs/KICH_BAN_BAO_VE.md](docs/KICH_BAN_BAO_VE.md). Các hướng dẫn về Flyway và `CREATE PLUGGABLE DATABASE LAPTOP ... laptop_admin` ở phần dưới là bản cũ.
+
 > **Tình trạng hiện tại:** giao diện, schema CSDL (68 bảng), entity, controller và hầu hết tầng service đã cài đặt; không còn stub nào trong `ServiceStubConfig`. Phần lớn chưa chạy thử với Oracle thật. Còn thiếu: chat realtime/AI (điểm cộng), email, bảo hành, các test tranh chấp và CI. Xem [Tiến độ & Danh sách công việc](#tiến-độ--danh-sách-công-việc).
 >
-> **Giao diện (VERDANT V3):** các trang shop, staff, admin và POS dùng chung phong cách từ `UI/V3` qua `src/main/resources/static/css/theme.css`: nền Cloud, chữ Ink, điều hướng/CTA Deep Forest, điểm nhấn Emerald, card bo 20–24px và form dễ đọc. Token Tailwind đồng bộ trong `src/main/frontend/input.css`; mặc định hiển thị sáng, chế độ tối bật/tắt ngay trong sidebar. Khung nhân viên dùng sidebar cố định, web bar có tìm kiếm theo bảng, modal bộ lọc và trạng thái trang được lưu trong session trình duyệt khi chuyển từ sidebar. Xem [`docs/ui-kit-spec.md`](docs/ui-kit-spec.md) để biết cách áp dụng. Shop lọc theo giá, CPU/GPU, RAM/ổ cứng và tồn kho; checkout có thể chọn chi nhánh đang đủ hàng, tra cứu đơn có lịch sử trạng thái và có form tra cứu yêu cầu đổi trả. Thanh toán ngân hàng là mô phỏng nội bộ cho bài tập, không kết nối ngân hàng thật. Khi chưa có ảnh thật, shop dựng hình laptop bằng CSS theo mẫu VERDANT; ảnh thật được tải lên từ form sản phẩm và lưu trong `uploads/products/`. Phí giao hàng cần chốt chính sách trước khi tính.
-
 ---
 
 ## Mục lục
