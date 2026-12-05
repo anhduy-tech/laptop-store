@@ -48,7 +48,7 @@
   <details class="card">
     <summary class="cursor-pointer font-semibold text-brand-700">+ Tạo voucher</summary>
     <form th:action="@{/staff/warehouse/campaigns/vouchers}" method="post" class="mt-4 grid gap-4 sm:grid-cols-4">
-      <div><label class="label" for="v-code">Mã *</label><input class="input-field font-mono uppercase" id="v-code" name="code" required="required" maxlength="30" pattern="[A-Za-z0-9_-]{3,30}" title="3–30 ký tự chữ, số, gạch"/></div>
+      <div><label class="label" for="v-code">Mã *</label><input class="input-field font-mono uppercase" id="v-code" name="code" required="required" maxlength="30" pattern="[A-Za-z0-9_\-]{3,30}" title="3–30 ký tự chữ, số, gạch"/></div>
       <div class="sm:col-span-3"><label class="label" for="v-name">Tên *</label><input class="input-field" id="v-name" name="name" required="required" maxlength="150"/></div>
       <div><label class="label" for="v-type">Loại giảm</label><select class="input-field" id="v-type" name="type"><option value="PERCENT">Giảm %</option><option value="AMOUNT">Giảm số tiền</option></select></div>
       <div><label class="label" for="v-value">Giá trị * <span class="pos-muted" id="v-unit">(%)</span></label><input class="input-field" id="v-value" name="value" type="number" min="1" required="required"/></div>
