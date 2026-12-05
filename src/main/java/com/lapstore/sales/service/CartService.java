@@ -8,6 +8,8 @@ public interface CartService {
 
     int count(String cartToken);
 
+    boolean isOrdered(String cartToken);
+
     void addItem(String cartToken, long variantId, int quantity);
 
     void updateQuantity(String cartToken, long cartItemId, int quantity);

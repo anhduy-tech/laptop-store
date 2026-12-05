@@ -39,7 +39,10 @@ class ShopCartController {
         if (quantity < 1 || quantity > MAX_QTY) {
             throw new BusinessException("Số lượng phải từ 1 đến " + MAX_QTY + ".");
         }
-        carts.addItem(CartSession.token(session), variantId, quantity);
+        String token = CartSession.token(session);
+        if (carts.isOrdered(token))
+            token = CartSession.newCart(session);
+        carts.addItem(token, variantId, quantity);
         ra.addFlashAttribute("success", "Đã thêm vào giỏ hàng.");
         return "redirect:/shop/cart";
     }

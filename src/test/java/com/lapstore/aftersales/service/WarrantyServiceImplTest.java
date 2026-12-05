@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -104,5 +105,14 @@ class WarrantyServiceImplTest {
         service.advance("BH2611-1111", "DONE", "Thay bàn phím", null, "staff");
         assertThat(c.getStatus()).isEqualTo("DONE");
         assertThat(c.getCompletedAt()).isNotNull();
+    }
+
+    @Test
+    void blankClaimStatusSearchesAllClaims() {
+        when(claims.search(null)).thenReturn(List.of());
+
+        assertThat(service.claims("  ")).isEmpty();
+
+        verify(claims).search(null);
     }
 }

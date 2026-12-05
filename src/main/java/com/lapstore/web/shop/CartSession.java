@@ -14,9 +14,14 @@ final class CartSession {
     static String token(HttpSession session) {
         Object t = session.getAttribute(KEY);
         if (t instanceof String s) return s;
-        String created = UUID.randomUUID().toString();
-        session.setAttribute(KEY, created);
-        return created;
+        return newCart(session);
+    }
+
+    static String newCart(HttpSession session) {
+        String token = UUID.randomUUID().toString();
+        session.setAttribute(KEY, token);
+        clearCheckoutSubtotal(session);
+        return token;
     }
 
     static void rememberCheckoutSubtotal(HttpSession session, long subtotal) {

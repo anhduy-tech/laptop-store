@@ -146,7 +146,8 @@ class AftersalesServiceImpl implements AftersalesService {
     @Transactional(readOnly = true)
     @PreAuthorize(FULFILL)
     public List<ReturnRow> returns(String status) {
-        List<ReturnRequest> list = requests.search(status == null ? "" : status.trim());
+        String filter = status == null || status.isBlank() ? null : status.trim();
+        List<ReturnRequest> list = requests.search(filter);
         Map<Long, ReturnRequestItem> firstItem = items
                 .findByReturnRequest_IdIn(list.stream().map(ReturnRequest::getId).toList()).stream()
                 .collect(Collectors.toMap(i -> i.getReturnRequest().getId(), Function.identity(), (a, b) -> a));

@@ -23,7 +23,7 @@ public interface ReturnRequestRepository extends JpaRepository<ReturnRequest, Lo
     @EntityGraph(attributePaths = { "order" })
     @Query("""
             select r from ReturnRequest r
-            where (:status = '' or r.status = :status)
+            where (:status is null or r.status = :status)
             order by r.requestedAt desc, r.id desc
             """)
     List<ReturnRequest> search(@Param("status") String status);

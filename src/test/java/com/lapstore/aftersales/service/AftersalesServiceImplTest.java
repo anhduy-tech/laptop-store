@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -120,5 +121,15 @@ class AftersalesServiceImplTest {
     void digitsTreatsPlus84AsLeadingZero() {
         assertThat(AftersalesServiceImpl.digits("+84 912 345 678")).isEqualTo("0912345678");
         assertThat(AftersalesServiceImpl.digits("0912.345.678")).isEqualTo("0912345678");
+    }
+
+    @Test
+    void blankReturnStatusSearchesAllRequests() {
+        when(requests.search(null)).thenReturn(List.of());
+        when(items.findByReturnRequest_IdIn(List.of())).thenReturn(List.of());
+
+        assertThat(service.returns("  ")).isEmpty();
+
+        verify(requests).search(null);
     }
 }

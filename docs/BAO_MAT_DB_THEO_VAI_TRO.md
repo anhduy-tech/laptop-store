@@ -21,7 +21,7 @@ Ví dụ ma trận: cổng shop không thấy bảng `app_user` (ORA-00942), kh�
 ## 4. Làm sao để mỗi lần đăng nhập dùng một user DB khác nhau?
 Có ba mức, tăng dần độ chi tiết và độ phức tạp:
 
-**Mức 1 – theo cổng (đã cài, khuyến nghị).** Ứng dụng lắng nghe 5 cổng TCP. Bộ lọc `PortalContextFilter` đọc `request.getLocalPort()`, đổi ra `Portal` (cùng cơ chế `Portal.byPort` đã có trong `SecurityConfig`), đặt vào `PortalContext` (ThreadLocal). `PortalRoutingDataSourceConfig` dựng 5 connection pool Hikari, mỗi pool một tài khoản Oracle; `AbstractRoutingDataSource` chọn pool theo `PortalContext`. Nhân viên đăng nhập vào cổng nào thì mọi câu SQL của phiên đó chạy bằng tài khoản DB của cổng đó, kể cả bước đăng nhập (đọc `app_user`).
+**Mức 1 – theo cổng .** Ứng dụng lắng nghe 5 cổng TCP. Bộ lọc `PortalContextFilter` đọc `request.getLocalPort()`, đổi ra `Portal` (cùng cơ chế `Portal.byPort` đã có trong `SecurityConfig`), đặt vào `PortalContext` (ThreadLocal). `PortalRoutingDataSourceConfig` dựng 5 connection pool Hikari, mỗi pool một tài khoản Oracle; `AbstractRoutingDataSource` chọn pool theo `PortalContext`. Nhân viên đăng nhập vào cổng nào thì mọi câu SQL của phiên đó chạy bằng tài khoản DB của cổng đó, kể cả bước đăng nhập (đọc `app_user`).
 
 ```
 Trình duyệt ─ cổng 8081 ─► PortalContextFilter ─► PortalContext = SALES
