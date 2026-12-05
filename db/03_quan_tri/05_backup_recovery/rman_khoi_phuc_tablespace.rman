@@ -1,0 +1,2 @@
+RESTORE TABLESPACE laptop:ts_demo;
+RECOVER TABLESPACE laptop:ts_demo;

@@ -1,7 +1,7 @@
 <html th:replace="~{layout/staff :: layout(~{::title}, ~{::section})}" xmlns:th="http://www.thymeleaf.org">
 <head><title th:text="'Đơn ' + ${order.code} + ' – Lapstore'">Chi tiết đơn</title></head>
 <body><section>
-  <a th:href="@{/staff/sales/orders}" class="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-600"><svg th:replace="~{fragments/ui :: icon('back','!size-4')}\"></svg>Danh sách đơn</a>
+  <a th:href="@{/staff/sales/orders}" class="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-600"><svg th:replace="~{fragments/ui :: icon('back','!size-4')}"></svg>Danh sách đơn</a>
   <div class="mb-6 flex items-center gap-3"><h1 class="page-title" th:text="${order.code}">LS-0001</h1><span th:replace="~{fragments/ui :: badge(${order.status})}"></span></div>
   <div class="grid gap-6 lg:grid-cols-3">
     <div class="space-y-6 lg:col-span-2">

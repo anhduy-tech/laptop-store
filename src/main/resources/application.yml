@@ -3,8 +3,9 @@ spring:
     name: lapstore
   datasource:
     url: jdbc:oracle:thin:@//localhost:1521/LAPTOP
-    username: laptop_admin
-    password: ${DB_PASSWORD:123456}
+    # Chủ sở hữu schema (db/01_khoi_tao). Khi bật app.db.routing, các cổng dùng tài khoản riêng bên dưới.
+    username: ${DB_USERNAME:lapstore}
+    password: ${DB_PASSWORD:LapStore_2026}
     driver-class-name: oracle.jdbc.OracleDriver
   jpa:
     open-in-view: false
@@ -14,10 +15,16 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+        default_schema: ${DB_SCHEMA:LAPSTORE}
+  # Flyway đã TẮT: CSDL được dựng bằng script trong thư mục db/ (xem db/README.md).
+  # Bản migration cũ được giữ ở db/legacy-flyway/ chỉ để tham khảo.
   flyway:
-    enabled: true
-    locations: classpath:db/migration
+    enabled: false
   servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
     multipart:
       max-file-size: 5MB      # file Excel serial (nhập kho, chuyển kho, kiểm kê)
       max-request-size: 6MB
@@ -31,6 +38,30 @@ server:
   
 app:
   ports: 8080,8081,8082,8083,8084
+  db:
+    routing:
+      # false: mọi cổng dùng chung tài khoản spring.datasource (như trước).
+      # true : mỗi cổng một tài khoản Oracle riêng, quyền tối thiểu (xem docs/BAO_MAT_DB_THEO_VAI_TRO.md).
+      enabled: ${DB_ROUTING_ENABLED:false}
+      url: ${spring.datasource.url}
+      schema: ${DB_SCHEMA:LAPSTORE}
+      max-pool-size: 10
+      pools:
+        shop:
+          username: lap_app_shop
+          password: ${DB_PWD_SHOP:AppShop_2026}
+        sales:
+          username: lap_app_sales
+          password: ${DB_PWD_SALES:AppSales_2026}
+        consult:
+          username: lap_app_consult
+          password: ${DB_PWD_CONSULT:AppConsult_2026}
+        warehouse:
+          username: lap_app_warehouse
+          password: ${DB_PWD_WAREHOUSE:AppWarehouse_2026}
+        admin:
+          username: lap_app_admin
+          password: ${DB_PWD_ADMIN:AppAdmin_2026}
   product-images:
     directory: uploads/products
   bootstrap:
