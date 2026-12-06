@@ -183,7 +183,10 @@ class OrderQueryServiceImpl implements OrderQueryService {
             for (OrderItem i : items) {
                 n++;
                 String sn = String.join(", ", serials.getOrDefault(i.getId(), List.of()));
-                PdfPCell name = cell(nameOf(i), normal, Element.ALIGN_LEFT, false);
+                PdfPCell name = new PdfPCell();
+                name.setHorizontalAlignment(Element.ALIGN_LEFT);
+                name.setPadding(5);
+                name.addElement(new Phrase(nameOf(i), normal));
                 if (!sn.isEmpty())
                     name.addElement(new Phrase("SN: " + sn, small));
                 table.addCell(cell(String.valueOf(n), normal, Element.ALIGN_CENTER, false));
