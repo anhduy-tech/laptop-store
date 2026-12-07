@@ -14,4 +14,5 @@ HOST rman target / cmdfile=/tmp/laptop-db/03_quan_tri/05_backup_recovery/rman_kh
 ALTER PLUGGABLE DATABASE laptop OPEN;
 ALTER PLUGGABLE DATABASE laptop SAVE STATE;
 SELECT name, open_mode FROM v$pdbs;
+ALTER SESSION SET CONTAINER = LAPTOP;
 SELECT COUNT(*) FROM lap_demo.sample_data;

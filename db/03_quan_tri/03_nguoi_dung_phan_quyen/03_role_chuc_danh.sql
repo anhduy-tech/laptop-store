@@ -19,9 +19,9 @@ SELECT role, privilege FROM role_sys_privs WHERE role IN ('CONNECT','RESOURCE') 
 PAUSE >> Enter <<
 
 PROMPT === 2. Tao role va gan quyen cho role ===
-CREATE ROLE lap_demo_xem;                                   -- chi xem
-CREATE ROLE lap_demo_ban;                                   -- ban hang
-CREATE ROLE lap_demo_bimat IDENTIFIED BY "Role_2026";       -- role co mat khau
+CREATE ROLE lap_demo_xem;
+CREATE ROLE lap_demo_ban;
+CREATE ROLE lap_demo_bimat IDENTIFIED BY "Role_2026";
 GRANT CREATE SESSION TO lap_demo_xem;
 CONNECT lapstore/LapStore_2026@//localhost:1521/LAPTOP
 GRANT SELECT ON brand TO lap_demo_xem;
@@ -30,7 +30,7 @@ GRANT SELECT, INSERT, UPDATE ON customer TO lap_demo_ban;
 GRANT SELECT, INSERT ON customer_order TO lap_demo_ban;
 GRANT SELECT ON refund TO lap_demo_bimat;
 @@../_sys_laptop.sql
-GRANT lap_demo_xem TO lap_demo_ban;                         -- role long role
+GRANT lap_demo_xem TO lap_demo_ban;
 SELECT grantee, granted_role, admin_option FROM dba_role_privs WHERE grantee LIKE 'LAP_DEMO%';
 PAUSE >> Enter <<
 
@@ -46,7 +46,7 @@ CONNECT lap_nv1/Nv1_2026@//localhost:1521/LAPTOP
 SELECT * FROM session_roles;
 SELECT COUNT(*) AS so_thuong_hieu FROM lapstore.brand;
 INSERT INTO lapstore.customer (phone, full_name) VALUES ('0999000111', 'Khach thu role');
-PROMPT Ket qua mong doi: ORA-01031 (role ban hang chua duoc bat)
+PROMPT Ket qua mong doi: ORA-00942 (role ban hang chua duoc bat, doi tuong khong hien thi khi chua duoc cap quyen)
 SET ROLE lap_demo_ban;
 SELECT * FROM session_roles;
 SELECT COUNT(*) AS so_khach FROM lapstore.customer;

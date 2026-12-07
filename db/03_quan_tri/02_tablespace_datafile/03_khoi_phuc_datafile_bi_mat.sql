@@ -19,7 +19,7 @@ BEGIN
 END;
 /
 PROMPT === Chuan bi du lieu mau trong TS_DEMO ===
-CREATE TABLESPACE ts_demo DATAFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_demo01.dbf' SIZE 20M;
+CREATE SMALLFILE TABLESPACE ts_demo DATAFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_demo01.dbf' SIZE 20M;
 CREATE USER lap_demo IDENTIFIED BY "Demo_2026" DEFAULT TABLESPACE ts_demo QUOTA UNLIMITED ON ts_demo;
 GRANT CREATE SESSION, CREATE TABLE TO lap_demo;
 CREATE TABLE lap_demo.sample_data TABLESPACE ts_demo AS SELECT LEVEL AS id, 'Dong so ' || LEVEL AS note FROM dual CONNECT BY LEVEL <= 150;

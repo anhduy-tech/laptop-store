@@ -11,7 +11,7 @@ SELECT COUNT(*) AS so_san_pham FROM lapstore.product;
 SELECT COUNT(*) FROM lapstore.app_user;
 -- Mong doi: ORA-00942 (khach hang khong duoc thay tai khoan nhan vien)
 DELETE FROM lapstore.product;
--- Mong doi: ORA-01031 (khong co quyen xoa san pham)
+-- Mong doi: ORA-41900 (khong co quyen xoa san pham)
 PAUSE >> Enter <<
 
 PROMPT === 2. Cong SALES (ban hang) ===
@@ -19,7 +19,7 @@ CONNECT lap_app_sales/AppSales_2026@//localhost:1521/LAPTOP
 SELECT COUNT(*) AS so_don FROM lapstore.customer_order;
 -- Mong doi: doc duoc don hang
 UPDATE lapstore.product_variant SET current_price = current_price WHERE 1 = 0;
--- Mong doi: ORA-01031 (ban hang khong duoc sua gia/cau hinh)
+-- Mong doi: ORA-41900 (ban hang khong duoc sua gia/cau hinh)
 CREATE TABLE lapstore.hack (id NUMBER);
 -- Mong doi: ORA-01031 (khong co quyen tao bang)
 ROLLBACK;
