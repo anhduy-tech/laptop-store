@@ -27,7 +27,8 @@ SELECT name, open_mode, restricted FROM v$pdbs;
 HOST sleep 5
 CONNECT lapstore/LapStore_2026@//localhost:1521/LAPTOP
 PROMPT Ket qua mong doi: ORA-01035 (chi user co quyen RESTRICTED SESSION)
-CONNECT sys/ChangeMe_123@//localhost:1521/LAPTOP AS SYSDBA
+CONNECT / AS SYSDBA
+ALTER SESSION SET CONTAINER = LAPTOP;
 SELECT USER AS dang_nhap_la, SYS_CONTEXT('USERENV','CON_NAME') AS container FROM dual;
 CONNECT / AS SYSDBA
 PAUSE >> Enter de tro lai READ WRITE <<

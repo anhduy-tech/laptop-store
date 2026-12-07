@@ -1,5 +1,5 @@
 -- ============================================================
--- DE THI MUC 4 - Datafile: BAT/TAT AUTOEXTEND, DI CHUYEN vi tri datafile (slide Chuong 2: 2 cach)
+-- DE THI MUC 4 - Datafile: BAT/TAT AUTOEXTEND, DI CHUYEN khi OFFLINE (tuong thich Oracle Free)
 -- ============================================================
 SET ECHO ON
 SET LINESIZE 200 PAGESIZE 50 FEEDBACK ON VERIFY OFF TRIMSPOOL ON SQLBLANKLINES ON SERVEROUTPUT ON
@@ -12,7 +12,7 @@ BEGIN
   END LOOP;
 END;
 /
-CREATE TABLESPACE ts_demo DATAFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_demo01.dbf' SIZE 20M AUTOEXTEND OFF;
+CREATE SMALLFILE TABLESPACE ts_demo DATAFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_demo01.dbf' SIZE 20M AUTOEXTEND OFF;
 ALTER TABLESPACE ts_demo ADD DATAFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_demo02.dbf' SIZE 10M;
 
 PROMPT === 1. BAT tu dong mo rong (AUTOEXTEND ON) ===
@@ -23,17 +23,17 @@ ALTER DATABASE DATAFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_demo01.dbf' AUTOEXTE
 SELECT file_name, autoextensible FROM dba_data_files WHERE tablespace_name = 'TS_DEMO' ORDER BY file_id;
 PAUSE >> Enter <<
 
-PROMPT === 2. DI CHUYEN datafile - cach 1: truc tuyen (khong can offline) ===
+PROMPT === 2. DI CHUYEN datafile khi OFFLINE (tuong thich Oracle Free) ===
+ALTER TABLESPACE ts_demo OFFLINE NORMAL;
 HOST mkdir -p /opt/oracle/oradata/moved
-ALTER DATABASE MOVE DATAFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_demo02.dbf' TO '/opt/oracle/oradata/moved/ts_demo02.dbf';
-SELECT file_name FROM dba_data_files WHERE tablespace_name = 'TS_DEMO' ORDER BY file_id;
-PAUSE >> Enter <<
-
-PROMPT === 3. DI CHUYEN datafile - cach 2: co dien (OFFLINE, copy/mv, RENAME DATAFILE, ONLINE) - dua file ve cho cu ===
+HOST mv /opt/oracle/oradata/FREE/LAPTOP/ts_demo02.dbf /opt/oracle/oradata/moved/ts_demo02.dbf
+ALTER TABLESPACE ts_demo RENAME DATAFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_demo02.dbf' TO '/opt/oracle/oradata/moved/ts_demo02.dbf';
+ALTER TABLESPACE ts_demo ONLINE;
+SELECT file_name, status FROM dba_data_files WHERE tablespace_name = 'TS_DEMO' ORDER BY file_id;
+PAUSE >> Enter de dua file ve duong dan ban dau <<
 ALTER TABLESPACE ts_demo OFFLINE NORMAL;
 HOST mv /opt/oracle/oradata/moved/ts_demo02.dbf /opt/oracle/oradata/FREE/LAPTOP/ts_demo02.dbf
 ALTER TABLESPACE ts_demo RENAME DATAFILE '/opt/oracle/oradata/moved/ts_demo02.dbf' TO '/opt/oracle/oradata/FREE/LAPTOP/ts_demo02.dbf';
 ALTER TABLESPACE ts_demo ONLINE;
 SELECT file_name, status FROM dba_data_files WHERE tablespace_name = 'TS_DEMO' ORDER BY file_id;
-PAUSE >> Enter de don dep <<
 DROP TABLESPACE ts_demo INCLUDING CONTENTS AND DATAFILES;

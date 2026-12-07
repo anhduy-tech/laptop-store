@@ -22,7 +22,7 @@ SELECT tablespace_name, status, contents, extent_management, segment_space_manag
 PAUSE >> Enter <<
 
 PROMPT === 2. THEM tablespace va them datafile ===
-CREATE TABLESPACE ts_demo DATAFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_demo01.dbf' SIZE 20M AUTOEXTEND OFF;
+CREATE SMALLFILE TABLESPACE ts_demo DATAFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_demo01.dbf' SIZE 20M AUTOEXTEND OFF;
 ALTER TABLESPACE ts_demo ADD DATAFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_demo02.dbf' SIZE 10M;
 SELECT file_id, tablespace_name, file_name, ROUND(bytes/1024/1024) AS mb, autoextensible FROM dba_data_files WHERE tablespace_name = 'TS_DEMO' ORDER BY file_id;
 PAUSE >> Enter <<
@@ -54,7 +54,7 @@ SELECT * FROM lap_demo.thu ORDER BY id;
 PAUSE >> Enter <<
 
 PROMPT === 4. Tablespace tam (TEMPORARY): tao, them tempfile, xoa ===
-CREATE TEMPORARY TABLESPACE ts_temp_demo TEMPFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_temp_demo01.dbf' SIZE 10M;
+CREATE SMALLFILE TEMPORARY TABLESPACE ts_temp_demo TEMPFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_temp_demo01.dbf' SIZE 10M;
 ALTER TABLESPACE ts_temp_demo ADD TEMPFILE '/opt/oracle/oradata/FREE/LAPTOP/ts_temp_demo02.dbf' SIZE 10M;
 SELECT tablespace_name, file_name, ROUND(bytes/1024/1024) AS mb FROM dba_temp_files ORDER BY tablespace_name, file_id;
 DROP TABLESPACE ts_temp_demo INCLUDING CONTENTS AND DATAFILES;

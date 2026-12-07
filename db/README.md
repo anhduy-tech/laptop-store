@@ -69,7 +69,8 @@ Muốn chạy từng bước: `01_setup_moi_truong/00_chay_setup.sql` → `02_ta
 Đổi toàn bộ mật khẩu mẫu trước khi dùng thật; ứng dụng đọc qua biến môi trường (`DB_PASSWORD`, `DB_PWD_SHOP`...).
 
 ## Mức độ đã kiểm chứng
-- Cấu trúc 69 bảng, 140 khóa ngoại và toàn bộ dữ liệu mẫu đã được **chạy thử trên bộ mô phỏng DuckDB**: không lỗi ràng buộc, không khóa ngoại mồ côi, **mọi bảng ≥ 5 dòng**, số dòng khớp với bản gốc.
-- 81 truy vấn nghiệp vụ đã được kiểm tra tên cột theo DDL, chạy được và đều trả về dữ liệu (trên DuckDB). Các truy vấn hệ thống và script quản trị đã kiểm tra cú pháp SELECT.
-- **Chưa chạy trên Oracle thật** (môi trường soạn thảo không có Oracle): cần chạy thử toàn bộ một lần trên máy thi, đặc biệt các phần khởi động/tắt instance, RMAN và `RECOVER DATAFILE` ở mức PDB.
-- Chạy mỗi script, nếu gặp lỗi `ORA-xxxxx`, ghi lại và sửa theo thông báo; các script quản trị có sẵn dòng `PROMPT Ket qua mong doi: ...` để so sánh.
+- Đã chạy trực tiếp trên Oracle 26ai Free trong Docker: 69 bảng, 990 dòng, 140 khóa ngoại; mọi bảng có ít nhất 5 dòng.
+- Đã chạy đủ 81 truy vấn nghiệp vụ và 30 truy vấn hệ thống; đã thực thi các demo quản trị, Data Pump, khôi phục datafile bằng redo/RMAN và các bài kiểm tra phân quyền. Sau các demo phá hủy dữ liệu, PDB `LAPTOP` được dựng lại và kiểm tra ở trạng thái `READ WRITE`.
+- Oracle Free không hỗ trợ `ALTER DATABASE MOVE DATAFILE` trực tuyến (ORA-00439); demo di chuyển datafile dùng cách đưa tablespace `OFFLINE`, chuyển file, đổi metadata rồi `ONLINE`.
+- Với bộ archived log tồn đọng lớn, backup RMAN được tách thành backup PDB và archive log chưa sao lưu, lưu vào `/tmp` thay vì vùng FRA 10 GB. Khi chạy Data Pump import trên container, các script dùng biến môi trường `ORACLE_PWD` của container cho tài khoản `SYSTEM`.
+- Các demo cố tình tạo lỗi như ORA-00942, ORA-01031, ORA-01950 và lỗi thiếu datafile là kết quả kiểm thử dự kiến; cần phân biệt với lỗi ngoài dự kiến khi chạy.

@@ -9,5 +9,5 @@ DELETE FROM lapstore.notification_log;
 COMMIT;
 SELECT COUNT(*) AS sau_khi_xoa FROM lapstore.notification_log;
 PAUSE >> Enter de nap lai tu file dump <<
-HOST impdp system/ChangeMe_123@//localhost:1521/LAPTOP directory=DP_DIR dumpfile=lapstore.dmp logfile=imp_one_table.log tables=LAPSTORE.NOTIFICATION_LOG table_exists_action=TRUNCATE
+HOST impdp system/"$ORACLE_PWD"@//localhost:1521/LAPTOP directory=DP_DIR dumpfile=lapstore.dmp logfile=imp_one_table.log tables=LAPSTORE.NOTIFICATION_LOG table_exists_action=TRUNCATE
 SELECT COUNT(*) AS sau_khi_nap_lai FROM lapstore.notification_log;
