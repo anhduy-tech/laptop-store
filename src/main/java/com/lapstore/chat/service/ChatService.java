@@ -5,6 +5,7 @@ import java.util.List;
 import com.lapstore.chat.dto.ChatMessageView;
 import com.lapstore.chat.dto.ChatSessionRow;
 import com.lapstore.chat.dto.ChatSessionView;
+import com.lapstore.chat.dto.ChatSnapshot;
 
 /** Tư vấn trực tuyến (CO-01, CO-02). Tin mới được đẩy realtime qua WebSocket (chat.ws.ChatSocketHub). */
 public interface ChatService {
@@ -21,7 +22,7 @@ public interface ChatService {
 
     // ---- phía khách (không cần đăng nhập, định danh bằng token phiên) ----
 
-    /** Mở phiên chat HUMAN mới, trả token (UUID) để khách dùng cho các lần gọi sau. */
+    /** Mở phiên AI nếu đã cấu hình key, nếu không thì HUMAN. */
     String startChat(String name, String phone);
 
     /** @throws com.lapstore.common.exception.NotFoundException token không tồn tại */
@@ -31,4 +32,10 @@ public interface ChatService {
 
     /** Khách gửi tin; trả về tin đã lưu. @throws com.lapstore.common.exception.BusinessException phiên đã đóng, tin rỗng/quá dài */
     ChatMessageView customerSend(String token, String content);
+
+    ChatSnapshot snapshot(String token);
+    void handoff(String token);
+    void end(String token);
+    /** Called only after authenticated staff WebSocket handshake; principal supplies username. */
+    void validateStaffSubscription(long sessionId, String username);
 }

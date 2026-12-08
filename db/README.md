@@ -43,7 +43,7 @@ Tên file dữ liệu có số thứ tự toàn cục (`001_`, `002_`...) vì b�
 ```
 ```sql
 SQL> CONNECT / AS SYSDBA
-SQL> @/tmp/laptop-db/00_CHAY_KHOI_TAO_TOAN_BO.sql
+SQL>    
 ```
 
 Luôn mở SQL*Plus bằng `db/scripts/mo_sqlplus.sh` (hoặc `.ps1`). Launcher đặt client charset

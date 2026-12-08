@@ -1,91 +1,28 @@
 <div th:fragment="widget" xmlns:th="http://www.thymeleaf.org">
-  <button type="button" id="chatFab" class="chat-fab" aria-label="Chat với tư vấn viên" aria-expanded="false">
+  <button type="button" id="chatFab" class="chat-fab" aria-label="Mở chat tư vấn" aria-expanded="false">
     <svg th:replace="~{fragments/ui :: icon('chat','size-6')}"></svg><span>Chat tư vấn</span>
   </button>
   <section id="chatPanel" class="chat-panel" hidden="hidden" aria-label="Chat tư vấn">
     <header class="chat-head">
-      <div><b>Tư vấn Lapstore</b><span id="chatState" class="chat-state">Trực tuyến</span></div>
+      <div><b>Tư vấn Lapstore</b><span id="chatState" class="chat-state" role="status">Chào bạn!</span></div>
       <button type="button" id="chatClose" class="chat-x" aria-label="Thu nhỏ">×</button>
     </header>
     <form id="chatStart" class="chat-start">
-      <p>Cho chúng tôi biết tên bạn để tư vấn viên hỗ trợ nhanh hơn.</p>
-      <input class="input-field" id="chatName" placeholder="Họ tên" required="required" maxlength="120"/>
-      <input class="input-field" id="chatPhone" type="tel" placeholder="Số điện thoại (không bắt buộc)" maxlength="20"/>
+      <p>Cho chúng tôi biết tên bạn để bắt đầu tư vấn. Bạn có thể chọn gặp nhân viên trong cuộc trò chuyện.</p>
+      <input class="input-field" id="chatName" placeholder="Họ tên" aria-label="Họ tên" required="required" maxlength="120"/>
+      <input class="input-field" id="chatPhone" type="tel" aria-label="Số điện thoại" placeholder="Số điện thoại (không bắt buộc)" maxlength="20"/>
       <button class="btn-primary" type="submit">Bắt đầu chat</button>
     </form>
-    <div id="chatLog" class="chat-log" hidden="hidden" aria-live="polite"></div>
+    <div id="chatLog" class="chat-log" hidden="hidden" aria-live="polite" aria-relevant="additions"></div>
+    <div id="chatActions" class="chat-actions" hidden="hidden">
+      <button id="chatHandoff" type="button" class="btn-secondary btn-sm">Gặp nhân viên</button>
+      <button id="chatNew" type="button" class="btn-secondary btn-sm">Cuộc trò chuyện mới</button>
+    </div>
+    <p id="chatNotice" class="chat-notice" role="status" hidden="hidden"></p>
     <form id="chatSend" class="chat-send" hidden="hidden">
-      <input class="input-field" id="chatText" placeholder="Nhập tin nhắn…" maxlength="1000" autocomplete="off" required="required"/>
+      <input class="input-field" id="chatText" placeholder="Nhập tin nhắn…" aria-label="Tin nhắn" maxlength="1000" autocomplete="off" required="required"/>
       <button class="btn-primary btn-icon-send" type="submit" aria-label="Gửi"><svg th:replace="~{fragments/ui :: icon('send','size-5')}"></svg></button>
     </form>
   </section>
-  <script th:inline="none">
-  (function () {
-    var KEY = 'lap_chat_token', token = null, ws = null, retry = 0, closed = false;
-    var $ = function (id) { return document.getElementById(id); };
-    var fab = $('chatFab'), panel = $('chatPanel'), log = $('chatLog'), startF = $('chatStart'), sendF = $('chatSend'), text = $('chatText'), state = $('chatState');
-    var csrf = (document.querySelector('meta[name=_csrf]') || {}).content || '';
-    var header = (document.querySelector('meta[name=_csrf_header]') || {}).content || 'X-CSRF-TOKEN';
-
-    function post(url, params) {
-      var h = { 'Content-Type': 'application/x-www-form-urlencoded' }; h[header] = csrf;
-      return fetch(url, { method: 'POST', headers: h, body: new URLSearchParams(params) });
-    }
-    function add(sender, content, time) {
-      if (sender === 'SYSTEM') {
-        closed = true; sendF.hidden = true; state.textContent = 'Đã kết thúc';
-        sessionStorage.removeItem(KEY);
-      }
-      var d = document.createElement('div');
-      d.className = sender === 'SYSTEM' ? 'chat-note' : 'bubble ' + (sender === 'GUEST' ? 'bubble-staff' : sender === 'AI' ? 'bubble-ai' : 'bubble-guest');
-      var p = document.createElement('p'); p.textContent = content; d.appendChild(p);
-      if (time && sender !== 'SYSTEM') { var t = document.createElement('p'); t.className = 'chat-time'; t.textContent = time; d.appendChild(t); }
-      log.appendChild(d); log.scrollTop = log.scrollHeight;
-    }
-    function connect() {
-      if (!token || closed) return;
-      ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/chat?token=' + encodeURIComponent(token));
-      ws.onopen = function () { retry = 0; state.textContent = 'Trực tuyến'; };
-      ws.onmessage = function (e) { try { var m = JSON.parse(e.data); if (m.type === 'message') add(m.sender, m.content, m.time); } catch (x) {} };
-      ws.onclose = function (ev) {
-        if (closed || ev.code === 1008) return;
-        state.textContent = 'Đang kết nối lại…';
-        setTimeout(connect, Math.min(15000, 1000 * Math.pow(2, retry++)));
-      };
-    }
-    function enter() {
-      startF.hidden = true; log.hidden = false; sendF.hidden = false; text.focus();
-      fetch('/shop/chat/history?token=' + encodeURIComponent(token)).then(function (r) {
-        if (r.status === 404) { sessionStorage.removeItem(KEY); token = null; startF.hidden = false; log.hidden = true; sendF.hidden = true; return null; }
-        return r.json();
-      }).then(function (list) {
-        if (!list) return;
-        log.innerHTML = '';
-        if (!list.length) add('STAFF', 'Xin chào! Bạn cần tư vấn laptop như thế nào ạ?', '');
-        list.forEach(function (m) { add(m.sender, m.content, m.time); });
-        connect();
-      });
-    }
-    function toggle(open) {
-      panel.hidden = !open; fab.setAttribute('aria-expanded', open); fab.classList.toggle('chat-fab-hidden', open);
-      if (open && !token) { token = sessionStorage.getItem(KEY); if (token) enter(); }
-    }
-    fab.addEventListener('click', function () { toggle(true); });
-    $('chatClose').addEventListener('click', function () { toggle(false); });
-    startF.addEventListener('submit', function (e) {
-      e.preventDefault();
-      post('/shop/chat/start', { name: $('chatName').value, phone: $('chatPhone').value })
-        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (res) { if (!res.ok) { alert(res.j.message || 'Không bắt đầu được phiên chat.'); return; } token = res.j.token; sessionStorage.setItem(KEY, token); closed = false; enter(); });
-    });
-    sendF.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var v = text.value.trim(); if (!v || !token) return;
-      text.value = '';
-      post('/shop/chat/send', { token: token, content: v }).then(function (r) {
-        if (!r.ok) r.json().then(function (j) { add('SYSTEM', j.message || 'Gửi không thành công.', ''); });
-      });
-    });
-  })();
-  </script>
+  <script th:src="@{/js/chat-widget.js}" defer="defer"></script>
 </div>

@@ -10,9 +10,44 @@ Hệ thống quản lý và bán laptop cho cửa hàng/chuỗi nhỏ, bán **t�
 
 > **Cập nhật CSDL:** Flyway đã **tắt** (`spring.flyway.enabled=false`). CSDL được dựng bằng script SQL*Plus trong [`db/`](db/README.md) chia 3 phần: khởi tạo, truy vấn, quản trị. Mỗi cổng của ứng dụng có thể dùng tài khoản Oracle riêng, xem [bảo mật CSDL theo cổng](docs/BAO_MAT_DB_THEO_VAI_TRO.md); kịch bản bảo vệ môn Công nghệ Oracle ở [docs/KICH_BAN_BAO_VE.md](docs/KICH_BAN_BAO_VE.md). Các hướng dẫn về Flyway và `CREATE PLUGGABLE DATABASE LAPTOP ... laptop_admin` ở phần dưới là bản cũ.
 
-> **Tình trạng hiện tại:** giao diện, schema CSDL (68 bảng), entity, controller và hầu hết tầng service đã cài đặt; không còn stub nào trong `ServiceStubConfig`. Phần lớn chưa chạy thử với Oracle thật. Còn thiếu: chat realtime/AI (điểm cộng), email, bảo hành, các test tranh chấp và CI. Xem [Tiến độ & Danh sách công việc](#tiến-độ--danh-sách-công-việc).
+> **Tình trạng hiện tại:** giao diện, schema CSDL (68 bảng), entity, controller và hầu hết tầng service đã cài đặt. Chat realtime và AI qua OpenRouter đã được bổ sung, có kiểm thử tích hợp với Oracle và model giả lập; chất lượng model thực tế cần đánh giá sau khi cấu hình key. Xem [Tiến độ & Danh sách công việc](#tiến-độ--danh-sách-công-việc).
 >
 ---
+
+## Chat tư vấn AI qua OpenRouter
+
+Widget `/shop` hỗ trợ AI tư vấn bằng dữ liệu sản phẩm, giá đã duyệt, tồn khả dụng và campaign hiện tại. Model mặc định là `openai/gpt-oss-20b`. Nút **Gặp nhân viên** chuyển cùng phiên và toàn bộ lịch sử tới hàng đợi `/staff/consult`.
+
+1. Copy `.env.example` thành `.env` tại thư mục gốc dự án nếu file chưa có.
+2. Điền key ở dòng dưới trong `.env` (file này được Git bỏ qua); không bọc key trong dấu nháy và không thêm tiền tố `export`:
+
+   ```properties
+   OPENROUTER_API_KEY=dan_key_cua_ban_vao_day
+   ```
+
+3. Khởi động lại Spring Boot từ thư mục gốc dự án để đọc `.env`. Nếu chạy IDE, đặt working directory về thư mục dự án. Có thể dùng environment variable `OPENROUTER_API_KEY` thay cho file. Các cấu hình khác (model, bật/tắt AI, DB routing) vẫn đặt trong `application-local.properties`, theo mẫu `application-local.properties.example`. Không giữ dòng `app.chat.ai.api-key` trong file local vì nó sẽ ghi đè giá trị lấy từ `.env`.
+4. Mở `/shop`, chọn **Chat tư vấn**, tạo cuộc trò chuyện mới và thử: “Tôi có 20 triệu, cần laptop lập trình, RAM từ 16GB”.
+
+Khi key trống hoặc `CHAT_AI_ENABLED=false`, phiên mới dùng nhân viên và không gọi OpenRouter. Khi API lỗi/timeout/hết hạn mức hoặc hàng đợi đầy, phiên AI được chuyển sang nhân viên; phản hồi AI tới muộn không được đăng vào phiên đã chuyển giao/đóng. Key hoặc model đổi cần khởi động lại ứng dụng. Phiên HUMAN cũ vẫn là HUMAN; tạo phiên mới để thử AI sau khi thêm key.
+
+Backend thực thi công cụ tra cứu có tham số, không nhận SQL do model sinh. Giá ước tính cho một máy dùng cùng `PricingEngine` với checkout, chưa tính voucher và phí giao hàng. Lịch sử gửi model được giới hạn; thông tin liên hệ phổ biến được che trước khi gửi. Công cụ không đọc khách hàng, tài khoản hay đơn hàng. DB routing mặc định bật: các công cụ AI tra cứu sản phẩm, giá, tồn kho và khuyến mãi dùng `LAP_APP_SHOP` (role `LAP_R_SHOP`, schema `LAPSTORE`). Worker dùng ngữ cảnh CONSULT để lưu hội thoại và log, rồi chuyển tạm sang SHOP trước khi mở transaction tra cứu. Script phân quyền hiện có đã đủ quyền, không cần cấp thêm quyền hay thay đổi schema. Có thể tắt routing bằng `DB_ROUTING_ENABLED=false` nếu không có cấu hình local ghi đè trực tiếp `app.db.routing.enabled`.
+
+Các giới hạn nằm ở `app.chat.ai` trong `application.yml`: mặc định 2 worker, hàng đợi 16, 90 giây/lượt (gồm thời gian xếp hàng), 25 giây/request, tối đa 2 lần gọi model để hiểu yêu cầu (lần hai chỉ khi kết quả đầu không hợp lệ), 16 tin lịch sử được đọc và 100 tin khách/phiên. Giới hạn IP: 5 phiên/10 phút, 20 thao tác gửi/chuyển/kết thúc mỗi phút. Phạm vi triển khai hiện tại là một JVM; nếu chạy nhiều instance cần bổ sung cơ chế điều phối và giới hạn dùng chung.
+
+Khách hỏi bằng ngôn ngữ tự nhiên, không cần nhập bộ lọc hay theo mẫu câu. `AdvisorPlanner` dùng model để hiểu yêu cầu mới trong ngữ cảnh rồi chọn hành động và các điều kiện tra cứu; backend không bắt từ khóa hoặc ghi đè tham số bằng regex. Ngữ cảnh gồm yêu cầu đã hiểu trước đó, các tin khách gần đây và danh sách máy đã hiển thị theo đúng thứ tự. Vì vậy khi khách nhắc chiếc thứ hai, backend lấy đúng product/variant đã hiển thị, không để model đoán ID. Danh sách máy này được lưu trong `ai_tool_call_log` dưới tên `recommendation_context`, cùng transaction với câu trả lời.
+
+Giá, cấu hình, tồn kho, thông tin giảm giá và link trong câu trả lời sản phẩm được `AdvisorReplyFormatter` dựng trực tiếp từ kết quả tra cứu. Model không viết thêm màn hình, pin, trọng lượng, khả năng nâng cấp hay quà tặng ngoài DB. Model vẫn được dùng để hỏi làm rõ và giải thích kiến thức chung. Công cụ hỗ trợ giá tăng/giảm và số kết quả từ 1 đến 5; backend kiểm tra kiểu/giới hạn tham số, lọc và xếp theo giá sau campaign cho một máy (trước voucher/phí giao hàng), rồi mới lấy số kết quả yêu cầu. Chất lượng hiểu ngôn ngữ vẫn phụ thuộc model; cần kiểm thử các cách nói thực tế, đặc biệt câu thiếu dấu hoặc mơ hồ.
+
+Kiểm thử không dùng API trả phí:
+
+```powershell
+node --test src/test/js/chat-widget.test.js src/test/js/workspace.test.js src/test/js/receipt.test.js
+.\mvnw.cmd "-Dtest=*Test,!LaptopStoreApplicationTests" test
+# Tích hợp với Oracle đã dựng schema/mẫu: model được giả lập, chỉ dọn các phiên do bài test tạo.
+.\mvnw.cmd "-Dtest=ChatOracleIT" test
+```
+
+Đã có client OpenRouter, worker và công cụ; chất lượng trả lời thực tế của model cần kiểm chứng sau khi nhập key. Tài liệu giao thức: [OpenRouter tool calling](https://openrouter.ai/docs/guides/features/tool-calling), [model GPT-OSS 20B](https://openrouter.ai/openai/gpt-oss-20b).
 
 ## Mục lục
 
@@ -102,7 +137,7 @@ flowchart LR
 | Giao diện | Thymeleaf, Tailwind CSS 4 |
 | CSDL | Oracle AI Database 26ai Free, Flyway |
 | Xuất file | Apache POI (Excel), OpenPDF (hóa đơn PDF) |
-| AI tư vấn | Spring AI 2.0 (Anthropic) |
+| AI tư vấn | OpenRouter Chat Completions, GPT-OSS 20B, công cụ tra cứu sản phẩm có kiểm soát |
 | Kiểm thử | JUnit 5, Spring Boot Test, ArchUnit |
 | Build | Maven Wrapper, npm (chỉ để build CSS) |
 
@@ -152,8 +187,8 @@ Mật khẩu DB lấy từ biến môi trường, **không ghi cứng vào mã n
 
 ```bash
 export DB_PASSWORD='<mat_khau_cua_ban>'
-# Chỉ cần khi dùng trợ lý AI (Spring AI - Anthropic):
-export ANTHROPIC_API_KEY='<api_key>'
+# Chỉ cần khi dùng trợ lý AI (hoặc điền vào .env):
+export OPENROUTER_API_KEY='<api_key>'
 ```
 
 Các cấu hình chính nằm ở `src/main/resources/application.yml`: URL JDBC (`jdbc:oracle:thin:@//localhost:1521/LAPTOP`), danh sách cổng (`app.ports`) và thời gian giữ máy (`app.hold.*`).

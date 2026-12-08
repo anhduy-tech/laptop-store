@@ -1,0 +1,6 @@
+# Copy thành application-local.properties trong thư mục gốc dự án.
+# File local được tự đọc khi khởi động và đã nằm trong .gitignore.
+# Key OpenRouter lưu riêng trong .env (xem .env.example).
+CHAT_AI_ENABLED=true
+OPENROUTER_MODEL=openai/gpt-oss-20b
+app.db.routing.enabled=true

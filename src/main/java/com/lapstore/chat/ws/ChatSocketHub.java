@@ -15,6 +15,7 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 
 import com.lapstore.chat.event.ChatMessagePosted;
+import com.lapstore.chat.event.ChatStateChanged;
 
 /**
  * Danh sách kết nối WebSocket theo phiên chat. Tin chỉ được đẩy sau khi transaction lưu tin đã commit, nên
@@ -50,10 +51,16 @@ public class ChatSocketHub {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void onPosted(ChatMessagePosted e) {
-        String json = "{\"type\":\"message\",\"sessionId\":" + e.sessionId() + ",\"sender\":" + q(e.sender())
+        String json = "{\"type\":\"message\",\"sessionId\":" + e.sessionId() + ",\"id\":" + e.id() + ",\"sender\":" + q(e.sender())
                 + ",\"content\":" + q(e.content()) + ",\"time\":" + q(e.time()) + "}";
         send(bySession.get(e.sessionId()), json);
         if ("GUEST".equals(e.sender())) send(inbox, "{\"type\":\"inbox\",\"sessionId\":" + e.sessionId() + "}");
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void onState(ChatStateChanged e) {
+        send(bySession.get(e.sessionId()), "{\"type\":\"state\",\"mode\":" + q(e.mode()) + ",\"status\":" + q(e.status()) + "}");
+        if ("HUMAN".equals(e.mode())) send(inbox, "{\"type\":\"inbox\",\"sessionId\":" + e.sessionId() + "}");
     }
 
     private void send(Set<WebSocketSession> targets, String json) {

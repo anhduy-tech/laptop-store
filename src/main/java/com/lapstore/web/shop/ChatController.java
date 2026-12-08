@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.lapstore.chat.dto.ChatMessageView;
+import com.lapstore.chat.dto.ChatSnapshot;
 import com.lapstore.chat.service.ChatService;
 import com.lapstore.common.exception.BusinessException;
 import com.lapstore.common.exception.NotFoundException;
@@ -35,21 +36,40 @@ class ChatController {
     @GetMapping("/history")
     ResponseEntity<List<ChatMessageView>> history(@RequestParam String token) {
         try {
-            return ResponseEntity.ok(chat.history(token));
+            return ResponseEntity.ok().header("Cache-Control", "no-store").body(chat.history(token));
         } catch (NotFoundException e) {
             return ResponseEntity.notFound().build();
         }
     }
 
     @PostMapping("/send")
-    ResponseEntity<Map<String, String>> send(@RequestParam String token, @RequestParam String content) {
+    ResponseEntity<?> send(@RequestParam String token, @RequestParam String content) {
         try {
             ChatMessageView v = chat.customerSend(token, content);
-            return ResponseEntity.ok(Map.of("time", v.time()));
+            return ResponseEntity.ok(v);
         } catch (NotFoundException e) {
             return ResponseEntity.status(404).body(Map.of("message", "Phiên chat không còn tồn tại."));
         } catch (BusinessException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
+    }
+
+    @GetMapping("/state")
+    ResponseEntity<ChatSnapshot> state(@RequestParam String token) {
+        try { return ResponseEntity.ok().header("Cache-Control", "no-store").body(chat.snapshot(token)); }
+        catch (NotFoundException e) { return ResponseEntity.notFound().build(); }
+    }
+
+    @PostMapping("/handoff")
+    ResponseEntity<?> handoff(@RequestParam String token) {
+        try { chat.handoff(token); return ResponseEntity.ok(Map.of("ok", true)); }
+        catch (NotFoundException e) { return ResponseEntity.notFound().build(); }
+        catch (BusinessException e) { return ResponseEntity.badRequest().body(Map.of("message", e.getMessage())); }
+    }
+
+    @PostMapping("/end")
+    ResponseEntity<?> end(@RequestParam String token) {
+        try { chat.end(token); return ResponseEntity.ok(Map.of("ok", true)); }
+        catch (NotFoundException e) { return ResponseEntity.notFound().build(); }
     }
 }

@@ -1,7 +1,7 @@
 # Bảo mật CSDL theo cổng: mỗi cổng một tài khoản Oracle
 
 ## 1. Hiện trạng và rủi ro
-Ứng dụng có 5 cổng (shop 8080, bán hàng 8081, tư vấn 8082, kho/khuyến mãi 8083, quản trị 8084) với nhiều quyền ở lớp ứng dụng, nhưng **tất cả dùng chung một tài khoản DB** (trước đây `laptop_admin`, là admin của PDB). Hệ quả:
+Ứng dụng có 5 cổng (shop 8080, bán hàng 8081, tư vấn 8082, kho/khuyến mãi 8083, quản trị 8084). Hiện routing mặc định bật, mỗi cổng dùng một user DB riêng. Trước khi bật routing, mọi cổng dùng chung tài khoản DB (trước đây `laptop_admin`, là admin của PDB), dẫn tới các rủi ro:
 - Một lỗ hổng ở cổng công khai (shop) như SQL injection hay lỗi logic cho phép đọc/ghi/xóa **mọi bảng**, gồm mật khẩu băm của nhân viên, hóa đơn, giá vốn.
 - Tài khoản dùng chung còn có quyền DDL (`DROP TABLE`) nếu là chủ sở hữu schema.
 - Kiểm soát quyền chỉ nằm trong mã ứng dụng; không có lớp bảo vệ thứ hai.
@@ -41,11 +41,11 @@ Về "quyền được ghi trên DB": quyền ghi của từng cổng nằm tron
 ## 5. Bật và kiểm thử
 1. Chạy `00_chay_bao_mat.sql` (hoặc `00_CHAY_KHOI_TAO_TOAN_BO.sql`) để có role, user và quyền.
 2. Chạy `03_kiem_tra_phan_quyen.sql` để chứng minh DB chặn đúng.
-3. Bật ứng dụng với `DB_ROUTING_ENABLED=true` (mặc định `false`: mọi cổng dùng chung `spring.datasource`, chạy như cũ).
+3. Routing mặc định `true`; cấu hình local hiện đặt `app.db.routing.enabled=true`. Muốn tắt, đổi cấu hình local thành `false`; nếu không có ghi đè trực tiếp trong file local thì dùng `DB_ROUTING_ENABLED=false`.
 4. Đi qua từng màn hình của từng cổng. Nếu log báo `ORA-01031` (thiếu quyền ghi) hoặc `ORA-00942` (thiếu quyền xem), thêm dòng `GRANT` tương ứng vào `02_cap_quyen_theo_vai_tro.sql` rồi chạy lại. Ma trận được thiết kế theo nghiệp vụ, **chưa kiểm thử với từng màn hình**, nên bước này là bắt buộc trước khi bật cho thi/triển khai.
 
 ## 6. Giới hạn cần biết
-- Luồng không phải yêu cầu web (tác vụ định kỳ, WebSocket chat, khởi động) dùng pool `ADMIN`. Chat WebSocket của khách vì vậy chạy với quyền admin ứng dụng; nên siết sau nếu cần.
+- Luồng không đặt `PortalContext` (khởi động, các scheduler thông thường) dùng pool `ADMIN`. Chat WebSocket của khách đặt `SHOP`, của nhân viên đặt `CONSULT`. Worker AI dùng `CONSULT` cho hội thoại/log và chuyển tạm sang `SHOP` trước khi mở transaction tra cứu danh mục, giá, tồn và khuyến mãi; các truy vấn này kết nối bằng `LAP_APP_SHOP` và đọc schema `LAPSTORE`.
 - Khách mua hàng không có tài khoản DB riêng; cổng shop là tài khoản dùng chung, quyền hẹp nhất có thể.
 - Mật khẩu mẫu chỉ để demo. Dùng biến môi trường (`DB_PWD_SHOP`...) hoặc kho bí mật khi triển khai thật.
 - Quyền nhận qua role không dùng được trong PL/SQL chạy theo quyền người định nghĩa; ứng dụng hiện chỉ dùng SQL thuần nên không ảnh hưởng.

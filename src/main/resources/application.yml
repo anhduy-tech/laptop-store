@@ -1,4 +1,8 @@
 spring:
+  config:
+    import:
+      - optional:file:./application-local.properties
+      - "optional:file:./.env[.properties]"
   application:
     name: lapstore
   datasource:
@@ -37,12 +41,27 @@ server:
   port: 8080
   
 app:
+  chat:
+    ai:
+      enabled: ${CHAT_AI_ENABLED:true}
+      # Key đọc từ .env ở thư mục gốc dự án hoặc biến môi trường.
+      api-key: ${OPENROUTER_API_KEY:}
+      model: ${OPENROUTER_MODEL:openai/gpt-oss-20b}
+      endpoint: https://openrouter.ai/api/v1/chat/completions
+      request-timeout-seconds: 25
+      turn-timeout-seconds: 90
+      max-output-tokens: 1800
+      history-messages: 16
+      workers: 2
+      queue-capacity: 16
+      max-session-messages: 100
+      min-message-interval-seconds: 2
   ports: 8080,8081,8082,8083,8084
   db:
     routing:
       # false: mọi cổng dùng chung tài khoản spring.datasource (như trước).
       # true : mỗi cổng một tài khoản Oracle riêng, quyền tối thiểu (xem docs/BAO_MAT_DB_THEO_VAI_TRO.md).
-      enabled: ${DB_ROUTING_ENABLED:false}
+      enabled: ${DB_ROUTING_ENABLED:true}
       url: ${spring.datasource.url}
       schema: ${DB_SCHEMA:LAPSTORE}
       max-pool-size: 10

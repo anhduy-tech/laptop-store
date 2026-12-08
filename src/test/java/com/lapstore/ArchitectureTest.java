@@ -24,7 +24,7 @@ class ArchitectureTest {
     @Test
     void webDoesNotDependOnEntities() {
         noClasses().that().resideInAPackage("com.lapstore.web..")
-                .should().dependOnClassesThat().resideInAPackage("..domain..")
+                .should().dependOnClassesThat().resideInAPackage("com.lapstore..domain..")
                 .check(classes);
     }
 

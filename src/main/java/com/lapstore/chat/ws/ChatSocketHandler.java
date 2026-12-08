@@ -9,6 +9,8 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import com.lapstore.chat.service.ChatService;
+import com.lapstore.config.Portal;
+import com.lapstore.config.PortalContext;
 import com.lapstore.common.exception.NotFoundException;
 
 /**
@@ -32,16 +34,21 @@ class ChatSocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionEstablished(WebSocketSession ws) throws Exception {
         var q = UriComponentsBuilder.fromUri(uri(ws)).build().getQueryParams();
+        Portal previous = PortalContext.get();
+        PortalContext.set(staff ? Portal.CONSULT : Portal.SHOP);
         try {
             if (staff) {
                 if (ws.getPrincipal() == null) throw new NotFoundException("unauthenticated");
                 String id = q.getFirst("session");
+                if (id != null) chat.validateStaffSubscription(Long.parseLong(id), ws.getPrincipal().getName());
                 ws.getAttributes().put(SAFE, id != null ? hub.addToSession(Long.parseLong(id), ws) : hub.addToInbox(ws));
             } else {
                 ws.getAttributes().put(SAFE, hub.addToSession(chat.sessionIdOf(q.getFirst("token")), ws));
             }
-        } catch (NotFoundException | NumberFormatException e) {
+        } catch (NotFoundException | NumberFormatException | com.lapstore.common.exception.BusinessException e) {
             ws.close(CloseStatus.POLICY_VIOLATION);
+        } finally {
+            if (previous == null) PortalContext.clear(); else PortalContext.set(previous);
         }
     }
 
