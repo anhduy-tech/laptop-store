@@ -49,6 +49,10 @@ node --test src/test/js/chat-widget.test.js src/test/js/workspace.test.js src/te
 
 Đã có client OpenRouter, worker và công cụ; chất lượng trả lời thực tế của model cần kiểm chứng sau khi nhập key. Tài liệu giao thức: [OpenRouter tool calling](https://openrouter.ai/docs/guides/features/tool-calling), [model GPT-OSS 20B](https://openrouter.ai/openai/gpt-oss-20b).
 
+## Trợ lý AI nội bộ cho staff và admin
+
+Mỗi cổng có mục **Trợ lý AI** riêng tại `/staff/sales/ai`, `/staff/consult/ai`, `/staff/warehouse/ai`, `/admin/ai`. Hỗ trợ tra sản phẩm, tồn kho, bán hàng và báo cáo theo quyền đăng nhập. Dùng các tài khoản Oracle `LAP_AI_*` chỉ có SELECT; không ghi lịch sử chat vào DB. Chạy `python scripts/setup-internal-ai-db.py` để chuẩn bị view/user và mật khẩu trong `.env`, rồi khởi động lại Spring. Xem [hướng dẫn AI nội bộ](docs/AI_NOI_BO.md) để biết quyền, cách tính, API và bộ kiểm thử.
+
 ## Mục lục
 
 - [Bài toán nghiệp vụ](#bài-toán-nghiệp-vụ)

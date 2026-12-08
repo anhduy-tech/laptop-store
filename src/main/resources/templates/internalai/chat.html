@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/staff :: layout(~{::title}, ~{::section})}">
+<head><title>Trợ lý AI nội bộ · Lapstore</title></head>
+<body><section>
+  <link rel="stylesheet" th:href="@{/css/internal-ai.css}"/>
+  <div id="internalAi" class="internal-ai" th:attr="data-base=${aiBase}">
+    <header class="internal-ai-header">
+      <div><p class="internal-ai-eyebrow">LAPSTORE · TRỢ LÝ NỘI BỘ</p><h1>Hỏi dữ liệu, nhận câu trả lời.</h1>
+        <p>Tra cứu sản phẩm và nghiệp vụ theo quyền của bạn. AI chỉ đọc dữ liệu.</p></div>
+      <button id="aiNew" type="button" class="btn-secondary">Cuộc trò chuyện mới</button>
+    </header>
+    <div class="internal-ai-suggestions" aria-label="Câu hỏi gợi ý">
+      <button type="button" data-question="Hiện có bao nhiêu mẫu sản phẩm và bao nhiêu cấu hình?">Số lượng sản phẩm</button>
+      <button type="button" data-question="Dell còn bao nhiêu máy có thể bán ở Hà Đông?">Tồn theo chi nhánh</button>
+      <button type="button" data-question="Cho xem laptop giá trên 30 triệu, đắt nhất trước.">Tra sản phẩm</button>
+      <button th:if="${aiWarehouse}" type="button" data-question="Những cấu hình nào đang sắp hết hàng ở các chi nhánh?">Hàng sắp hết</button>
+      <button th:if="${aiSales}" type="button" data-question="Cho xem các đơn hàng mới nhất hôm nay.">Đơn hàng hôm nay</button>
+      <button th:if="${aiAdmin}" type="button" data-question="So sánh doanh thu tháng này với tháng trước.">So sánh doanh thu</button>
+    </div>
+    <div id="aiMessages" class="internal-ai-messages" role="log" aria-live="polite" aria-label="Hội thoại trợ lý"></div>
+    <div id="aiStatus" class="internal-ai-status" role="status"></div>
+    <form id="aiForm" class="internal-ai-compose">
+      <label for="aiInput" class="sr-only">Câu hỏi của bạn</label>
+      <textarea id="aiInput" rows="2" maxlength="2000" placeholder="Ví dụ: Con thứ hai còn bao nhiêu máy ở Cầu Giấy?" required></textarea>
+      <button id="aiSend" type="submit" class="btn-primary">Gửi câu hỏi</button>
+    </form>
+    <p id="aiNotice" class="internal-ai-notice">Lịch sử chỉ lưu tạm trong phiên đăng nhập. Số liệu có thể thay đổi sau thời điểm tra cứu.</p>
+  </div>
+  <script th:src="@{/js/internal-ai.js}" defer="defer"></script>
+</section></body></html>

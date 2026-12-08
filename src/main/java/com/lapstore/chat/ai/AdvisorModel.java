@@ -9,6 +9,9 @@ public interface AdvisorModel {
     default Reply plan(List<Map<String, Object>> messages, Map<String, Object> tool, Duration timeout) {
         return complete(messages, List.of(tool), timeout);
     }
+    default Reply plan(List<Map<String, Object>> messages, Map<String, Object> tool, Duration timeout, String model) {
+        return plan(messages, tool, timeout);
+    }
 
     record ToolCall(String id, String name, String arguments) {}
     record Reply(String content, List<ToolCall> calls, long promptTokens, long completionTokens,

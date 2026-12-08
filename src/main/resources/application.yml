@@ -41,6 +41,22 @@ server:
   port: 8080
   
 app:
+  internal-ai:
+    enabled: ${INTERNAL_AI_ENABLED:true}
+    model: ${INTERNAL_AI_MODEL:openai/gpt-oss-20b}
+    pools:
+      sales:
+        username: LAP_AI_SALES
+        password: ${AI_DB_PWD_SALES:}
+      consult:
+        username: LAP_AI_CONSULT
+        password: ${AI_DB_PWD_CONSULT:}
+      warehouse:
+        username: LAP_AI_WAREHOUSE
+        password: ${AI_DB_PWD_WAREHOUSE:}
+      admin:
+        username: LAP_AI_ADMIN
+        password: ${AI_DB_PWD_ADMIN:}
   chat:
     ai:
       enabled: ${CHAT_AI_ENABLED:true}

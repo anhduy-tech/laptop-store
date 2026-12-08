@@ -32,22 +32,35 @@ public class OpenRouterClient implements AdvisorModel {
 
     @Override
     public Reply complete(List<Map<String, Object>> messages, List<Map<String, Object>> tools, Duration timeout) {
+        if (!config.available()) throw new ModelUnavailable("AI chưa được cấu hình");
         return request(messages, tools, timeout, "auto", "low");
     }
 
     @Override
     public Reply plan(List<Map<String, Object>> messages, Map<String, Object> tool, Duration timeout) {
+        if (!config.available()) throw new ModelUnavailable("AI chưa được cấu hình");
+        return plan(messages, tool, timeout, config.model());
+    }
+
+    @Override
+    public Reply plan(List<Map<String, Object>> messages, Map<String, Object> tool, Duration timeout, String model) {
+        String name = String.valueOf(((Map<?, ?>) tool.get("function")).get("name"));
         return request(messages, List.of(tool), timeout,
-                Map.of("type", "function", "function", Map.of("name", "resolveCustomerRequest")), "medium");
+                Map.of("type", "function", "function", Map.of("name", name)), "medium", model);
     }
 
     private Reply request(List<Map<String, Object>> messages, List<Map<String, Object>> tools, Duration timeout, Object toolChoice, String effort) {
-        if (!config.available()) throw new ModelUnavailable("AI chưa được cấu hình");
+        return request(messages, tools, timeout, toolChoice, effort, config.model());
+    }
+
+    private Reply request(List<Map<String, Object>> messages, List<Map<String, Object>> tools, Duration timeout, Object toolChoice, String effort, String model) {
+        if (config.apiKey() == null || config.apiKey().isBlank()) throw new ModelUnavailable("AI chưa được cấu hình");
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("model", config.model());
+        body.put("model", model);
         body.put("messages", messages);
         body.put("tools", tools);
         body.put("tool_choice", toolChoice);
+        if (toolChoice instanceof Map<?, ?>) body.put("temperature", 0);
         body.put("provider", Map.of("require_parameters", true));
         body.put("max_tokens", Math.clamp(config.maxOutputTokens(), 256, 4096));
         body.put("stream", false);

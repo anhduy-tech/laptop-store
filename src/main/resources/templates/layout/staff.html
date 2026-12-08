@@ -62,7 +62,7 @@
         <svg th:replace="~{fragments/ui :: icon('shield','size-5')}"></svg><span class="nav-label">Bảo hành</span></a>
     </th:block>
     <th:block th:if="${nav == 'consult'}">
-      <a th:href="@{/staff/consult}" class="nav-link" title="Phiên tư vấn" th:classappend="${#strings.startsWith(navPath, '/staff/consult')} ? 'nav-active'"
+      <a th:href="@{/staff/consult}" class="nav-link" title="Phiên tư vấn" th:classappend="${#strings.startsWith(navPath, '/staff/consult') and not #strings.startsWith(navPath, '/staff/consult/ai')} ? 'nav-active'"
          th:if="${preview == true or #authorization.expression('hasAuthority(''CHAT_REPLY'')')}">
         <svg th:replace="~{fragments/ui :: icon('chat','size-5')}"></svg><span class="nav-label">Phiên tư vấn</span></a>
     </th:block>
@@ -126,6 +126,11 @@
       <a th:href="@{/staff/attendance}" class="nav-link" title="Giao ca &amp; chấm công"
          th:classappend="${#strings.startsWith(navPath, '/staff/attendance')} ? 'nav-active'">
         <svg th:replace="~{fragments/ui :: icon('calendar','size-5')}"></svg><span class="nav-label">Giao ca &amp; chấm công</span></a>
+    </nav>
+    <nav class="nav-group">
+      <a th:href="@{${nav == 'admin' ? '/admin/ai' : '/staff/' + nav + '/ai'}}" class="nav-link" title="Trợ lý AI nội bộ"
+         th:classappend="${#strings.endsWith(navPath, '/ai')} ? 'nav-active'">
+        <svg th:replace="~{fragments/ui :: icon('chat','size-5')}"></svg><span class="nav-label">Trợ lý AI</span></a>
     </nav>
     <p class="nav-section">Chuyển phân hệ</p>
     <nav class="nav-group">

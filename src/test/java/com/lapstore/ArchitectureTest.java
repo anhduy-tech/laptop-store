@@ -10,6 +10,12 @@ import com.tngtech.archunit.core.importer.ImportOption;
 
 /** Khóa luật phụ thuộc: controller (web) chỉ gọi service, không đụng repository hay entity. */
 class ArchitectureTest {
+    @Test
+    void internalAssistantDoesNotUseJpaEntitiesOrBusinessRepositories() {
+        noClasses().that().resideInAPackage("com.lapstore.internalai..")
+                .should().dependOnClassesThat().resideInAnyPackage("com.lapstore..repo..", "com.lapstore..domain..", "jakarta.persistence..")
+                .check(classes);
+    }
     private final JavaClasses classes = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages("com.lapstore");
