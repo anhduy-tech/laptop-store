@@ -34,9 +34,9 @@
       <span th:each="r : ${rows}" data-chart-row="true"
             th:attr="data-date=${r.date},data-branch=${r.branch},data-orders=${r.orders},data-revenue=${r.revenue},data-profit=${r.profit}"></span>
     </div>
+    <script th:src="@{/js/dashboard-charts.js}" defer="defer"></script>
     <div class="table-wrap"><table class="tbl"><thead><tr><th>Ngày</th><th>Chi nhánh</th><th class="text-right">Số đơn</th><th class="text-right">Doanh thu</th><th class="text-right">Lãi ước tính</th></tr></thead>
       <tbody><tr th:each="r : ${rows}"><td th:text="${r.date}">05/11</td><td th:text="${r.branch}">CN</td><td class="text-right" th:text="${r.orders}">0</td>
         <td class="text-right"><span th:replace="~{fragments/ui :: money(${r.revenue})}"></span></td><td class="text-right"><span th:replace="~{fragments/ui :: money(${r.profit})}"></span></td></tr></tbody></table></div></div>
 </section>
-<script th:src="@{/js/dashboard-charts.js}" defer="defer"></script>
 </body></html>

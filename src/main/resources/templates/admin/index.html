@@ -114,8 +114,8 @@
       <span th:each="r : ${chartRows}" data-chart-row="true"
             th:attr="data-date=${r.date},data-branch=${r.branch},data-orders=${r.orders},data-revenue=${r.revenue},data-profit=${r.profit}"></span>
     </div>
+    <script th:src="@{/js/dashboard-charts.js}" defer="defer"></script>
   </section>
-  <script th:src="@{/js/dashboard-charts.js}" defer="defer"></script>
 </body>
 
 </html>

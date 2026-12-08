@@ -6,8 +6,12 @@
 -- ============================================================
 SET ECHO ON
 WHENEVER SQLERROR EXIT SQL.SQLCODE
+CONNECT / AS SYSDBA
+WHENEVER SQLERROR EXIT SQL.SQLCODE
 @@/tmp/laptop-db/scripts/kiem_tra_bang_ma.sql
+PROMPT === XOA PDB LAPTOP CU ===
 @@/tmp/laptop-db/01_khoi_tao/01_setup_moi_truong/00_xoa_pdb_laptop.sql
+PROMPT === TAO MOI PDB VA MOI TRUONG ===
 @@/tmp/laptop-db/01_khoi_tao/01_setup_moi_truong/00_chay_setup.sql
 @@/tmp/laptop-db/01_khoi_tao/02_tao_bang/00_chay_tao_bang.sql
 @@/tmp/laptop-db/01_khoi_tao/03_du_lieu/00_chay_du_lieu.sql
