@@ -8,6 +8,64 @@
     open: 'M14 3h7v7m0-7L10 14M19 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6',
   };
   const normalized = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+  const MAX_HYDRATE_PAGES = 60;
+
+  function classifyFilterType(headerText) {
+    const header = normalized(headerText || '');
+    if (/(ngay|date|time|thoi gian|luc|at)$/.test(header) || /ngay|date|time|thoi gian/.test(header)) return 'date';
+    if (/\b(tien|gia|tong|amount|revenue|profit|cost|so don|so may|so san pham|so bien the|ton|giu|kha dung|quantity|phi|lai|da dung|dang giu|gioi han|thieu|du|du kien|da dem|chenh lech)\b/.test(header)) return 'amount';
+    return /(trang thai|tinh trang|status|ket qua)/.test(header) ? 'select' : 'text';
+  }
+
+  function parseNumber(value) {
+    const raw = String(value || '').split('/')[0];
+    const text = raw.replace(/[^\d,.-]/g, '');
+    if (!text) return NaN;
+    if (text.includes('.') && text.includes(',')) {
+      return Number(text.lastIndexOf(',') > text.lastIndexOf('.') ? text.replace(/\./g, '').replace(',', '.') : text.replace(/,/g, ''));
+    }
+    return Number(text.replace(/[.,](?=\d{3}(?:\D|$))/g, '').replace(',', '.'));
+  }
+
+  function parseDate(value) {
+    const text = String(value || '').trim();
+    const local = text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (local) return new Date(+local[3], +local[2] - 1, +local[1], +(local[4] || 0), +(local[5] || 0), +(local[6] || 0));
+    const iso = text.match(/(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3], +(iso[4] || 0), +(iso[5] || 0), +(iso[6] || 0));
+    const parsed = new Date(text);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+
+  function cellText(cell) {
+    if (!cell) return '';
+    const inputs = cell.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"])');
+    if (inputs.length) {
+      return Array.from(inputs).map((input) => input.value || '').join(' ').trim();
+    }
+    return cell.textContent.trim();
+  }
+
+  function cellBadgeText(cell) {
+    if (!cell) return '';
+    const badge = cell.querySelector('.badge');
+    if (badge) return badge.textContent.trim();
+    return cellText(cell);
+  }
+
+  function rowSearchText(row) {
+    return Array.from(row.cells || [])
+      .filter((cell) => !cell.classList.contains('table-serial-number'))
+      .map((cell) => cellText(cell))
+      .join(' ');
+  }
+
+  window.LapSmartTableUtils = {
+    normalized,
+    classifyFilterType,
+    parseNumber,
+    parseDate
+  };
 
   function toast(message, kind, timeout) {
     let host = document.getElementById('toasts');
@@ -232,11 +290,20 @@
       if (!headers.length || !tbody) return;
       tableWrap.dataset.smartFilter = 'ready';
       const pageFilterForms = tableIndex === 0
-        ? Array.from(document.querySelectorAll('#ownContent form.filter-bar[method="get"]'))
+        ? Array.from(document.querySelectorAll('#ownContent form.filter-bar[method="get"]:not([data-keep-inline-filter])'))
         : [];
-      const serverStatusSelect = pageFilterForms
-        .map((form) => form.querySelector('select[name="status"]'))
-        .find(Boolean);
+      const serverTotalPages = serverPagination ? Math.max(1, Number(serverPagination.dataset.pageTotal || 1)) : 1;
+      const serverCurrentPage = serverPagination ? Math.max(1, Number(serverPagination.dataset.pageCurrent || 1)) : 1;
+      const serverBase = serverPagination?.dataset.pageBase || '';
+      const serverParam = serverPagination?.dataset.pageParam || 'page';
+      const serverTotalElements = serverPagination ? Number(serverPagination.dataset.totalElements || rows.length) : rows.length;
+      const pageSize = serverPagination
+        ? (Number(serverPagination.dataset.pageSize) || (serverCurrentPage < serverTotalPages && rows.length ? rows.length : 12))
+        : 12;
+      let allPagesLoaded = !serverPagination || serverTotalPages <= 1 || !serverBase;
+      let isHydrating = false;
+      let hydrationPromise = null;
+      let isMutatingRows = false;
 
       const outer = document.createElement('div');
       outer.className = 'smart-table-wrap';
@@ -262,7 +329,7 @@
       search.type = 'search';
       search.className = 'input-field smart-filter-search';
       search.placeholder = 'Tìm kiếm... dùng AND / OR để ghép điều kiện';
-      search.setAttribute('aria-label', 'Tìm kiếm nâng cao trong bảng hiện tại');
+      search.setAttribute('aria-label', 'Tìm kiếm nâng cao trong toàn bộ bảng');
       search.autocomplete = 'off';
       search.dataset.stateKey = 'table-search-' + tableIndex;
       const searchWrap = document.createElement('div');
@@ -295,14 +362,24 @@
       clearPath.setAttribute('d', 'M6 6l12 12M18 6 6 18');
       clearIcon.appendChild(clearPath);
       clear.appendChild(clearIcon);
+      function hasActiveServerFilters() {
+        if (!pageFilterArea) return false;
+        return Array.from(pageFilterArea.querySelectorAll('input, select, textarea')).some((control) => {
+          if (['hidden', 'submit', 'button', 'reset', 'password'].includes(control.type) || !control.name) return false;
+          if (control.type === 'checkbox' || control.type === 'radio') return control.checked;
+          return String(control.value || '').trim() !== '';
+        });
+      }
+
       clear.addEventListener('click', () => {
+        const shouldReloadServer = hasActiveServerFilters();
         search.value = '';
         clearFilterValues(filterFields);
         if (pageFilterArea) clearFilterValues(pageFilterArea);
         resetColumnFilters();
         localPage = 1;
         const filterForm = pageFilterArea?.querySelector('form');
-        if (filterForm) filterForm.requestSubmit();
+        if (filterForm && shouldReloadServer) filterForm.requestSubmit();
         else apply();
       });
       toolbar.appendChild(clear);
@@ -328,7 +405,7 @@
       dialogHeader.append(dialogTitle, closeDialog);
       const dialogDescription = document.createElement('p');
       dialogDescription.className = 'hint';
-      dialogDescription.textContent = 'Kết hợp điều kiện theo từng cột. Kết quả lọc áp dụng cho dữ liệu đang hiển thị.';
+      dialogDescription.textContent = 'Kết hợp điều kiện theo từng cột. Kết quả lọc áp dụng trên toàn bộ dữ liệu của bảng.';
       let pageFilterArea = null;
       if (pageFilterForms.length) {
         pageFilterArea = document.createElement('section');
@@ -360,21 +437,24 @@
       doneDialog.className = 'btn-primary btn-sm';
       doneDialog.textContent = 'Hoàn tất';
       doneDialog.addEventListener('click', () => filterDialog.close());
+      let applyPageFiltersBtn = null;
       if (pageFilterForms.length) {
-        const applyPageFilters = document.createElement('button');
-        applyPageFilters.type = 'button';
-        applyPageFilters.className = 'btn-secondary btn-sm';
-        applyPageFilters.textContent = 'Áp dụng';
-        applyPageFilters.addEventListener('click', () => pageFilterForms[0].requestSubmit());
-        dialogFooter.append(resetDialog, applyPageFilters, doneDialog);
+        applyPageFiltersBtn = document.createElement('button');
+        applyPageFiltersBtn.type = 'button';
+        applyPageFiltersBtn.className = 'btn-secondary btn-sm';
+        applyPageFiltersBtn.textContent = 'Áp dụng';
+        applyPageFiltersBtn.addEventListener('click', () => pageFilterForms[0].requestSubmit());
+        dialogFooter.append(resetDialog, applyPageFiltersBtn, doneDialog);
       } else dialogFooter.append(resetDialog, doneDialog);
       filterDialog.append(dialogHeader, dialogDescription);
       if (pageFilterArea) filterDialog.appendChild(pageFilterArea);
       filterDialog.append(filterFields, dialogFooter);
       document.body.appendChild(filterDialog);
       advanced.addEventListener('click', () => {
+        ensureAllPagesLoaded();
         filterFields.querySelectorAll('label').forEach((label) => { label.hidden = false; });
         if (pageFilterArea) pageFilterArea.hidden = false;
+        if (applyPageFiltersBtn) applyPageFiltersBtn.hidden = false;
         dialogTitle.textContent = 'Lọc dữ liệu';
         filterDialog.showModal();
       });
@@ -465,19 +545,7 @@
         filterInputs.forEach((input) => {
           input.dataset.stateKey = 'table-filter-' + tableIndex + '-' + index + '-' + (input.dataset.part || 'value');
           input.addEventListener('input', () => updateFilter(index, control));
-          input.addEventListener('change', () => {
-            const isStatusColumn = /(trang thai|status)/.test(normalized(headers[index] || ''));
-            if (isStatusColumn && input.tagName === 'SELECT' && serverStatusSelect) {
-              const matchingOption = Array.from(serverStatusSelect.options).find((option) =>
-                normalized(option.value) === normalized(input.value));
-              if (matchingOption && serverStatusSelect.value !== matchingOption.value) {
-                serverStatusSelect.value = matchingOption.value;
-                serverStatusSelect.form?.requestSubmit();
-                return;
-              }
-            }
-            updateFilter(index, control);
-          });
+          input.addEventListener('change', () => updateFilter(index, control));
         });
       });
       toolbar.appendChild(advanced);
@@ -496,12 +564,114 @@
       activeFilters.setAttribute('aria-live', 'polite');
       outer.insertBefore(activeFilters, tableWrap);
 
-      const localPageSize = 12;
-      let localPage = 1;
+      let localPage = serverPagination ? serverCurrentPage : 1;
       let filteredRows = [];
       let pagination = null;
       let pageInput = null;
       let pageCountLabel = null;
+      let serverPagerControls = null;
+
+      function goToPage(requested) {
+        const value = Number(requested);
+        const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+        if (!Number.isInteger(value)) {
+          if (pageInput) pageInput.value = String(localPage);
+          if (serverPagerControls) serverPagerControls.input.value = String(localPage);
+          return;
+        }
+        localPage = Math.min(Math.max(value, 1), totalPages);
+        apply();
+      }
+
+      function ensureServerPagerControls() {
+        if (!serverPagination || serverPagerControls) return serverPagerControls;
+        serverPagination.dataset.clientPaginated = 'true';
+        let info = serverPagination.querySelector('.table-foot-info');
+        if (!info) {
+          info = document.createElement('p');
+          info.className = 'table-foot-info';
+          serverPagination.prepend(info);
+        }
+        let nav = serverPagination.querySelector('.pager');
+        if (!nav) {
+          nav = document.createElement('nav');
+          nav.className = 'pager';
+          nav.setAttribute('aria-label', 'Phân trang');
+          serverPagination.appendChild(nav);
+        }
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'pager-btn';
+        prevBtn.textContent = 'Trước';
+        prevBtn.setAttribute('aria-label', 'Trang trước');
+        prevBtn.addEventListener('click', () => goToPage(localPage - 1));
+
+        const inputLabel = document.createElement('label');
+        inputLabel.className = 'table-foot-page-input';
+        const srOnly = document.createElement('span');
+        srOnly.className = 'sr-only';
+        srOnly.textContent = 'Đến trang';
+        const numInput = document.createElement('input');
+        numInput.type = 'number';
+        numInput.min = '1';
+        numInput.value = String(localPage);
+        numInput.setAttribute('aria-label', 'Nhập số trang');
+        numInput.addEventListener('change', () => goToPage(numInput.value));
+        numInput.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            goToPage(numInput.value);
+          }
+        });
+        const totalSpan = document.createElement('span');
+        totalSpan.textContent = '/ 1';
+        inputLabel.append(srOnly, numInput, totalSpan);
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'pager-btn';
+        nextBtn.textContent = 'Sau';
+        nextBtn.setAttribute('aria-label', 'Trang sau');
+        nextBtn.addEventListener('click', () => goToPage(localPage + 1));
+
+        nav.replaceChildren(prevBtn, inputLabel, nextBtn);
+        serverPagerControls = { info, prev: prevBtn, next: nextBtn, input: numInput, totalSpan };
+        return serverPagerControls;
+      }
+
+      function updateServerPaginationUi() {
+        if (!serverPagination) return;
+        const controls = ensureServerPagerControls();
+        if (!controls) return;
+        if (isHydrating) {
+          controls.info.textContent = `Đang tải toàn bộ dữ liệu (${serverTotalElements.toLocaleString('vi-VN')} bản ghi)…`;
+          controls.prev.disabled = true;
+          controls.prev.classList.add('pager-off');
+          controls.next.disabled = true;
+          controls.next.classList.add('pager-off');
+          return;
+        }
+        const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+        localPage = Math.min(Math.max(localPage, 1), totalPages);
+        controls.info.innerHTML = '';
+        const countEl = document.createElement('b');
+        countEl.textContent = filteredRows.length.toLocaleString('vi-VN');
+        const pageEl = document.createElement('b');
+        pageEl.textContent = String(localPage);
+        const totalEl = document.createElement('b');
+        totalEl.textContent = String(totalPages);
+        controls.info.append(countEl, ' bản ghi · Trang ', pageEl, ' / ', totalEl);
+        controls.input.max = String(totalPages);
+        controls.input.value = String(localPage);
+        controls.totalSpan.textContent = '/ ' + totalPages;
+        const atFirst = localPage <= 1;
+        const atLast = localPage >= totalPages;
+        controls.prev.disabled = atFirst;
+        controls.prev.classList.toggle('pager-off', atFirst);
+        controls.next.disabled = atLast;
+        controls.next.classList.toggle('pager-off', atLast);
+      }
+
       if (!serverPagination) {
         pagination = document.createElement('div');
         pagination.className = 'smart-table-pagination';
@@ -527,16 +697,6 @@
         next.className = 'pager-btn';
         next.textContent = 'Sau';
         next.setAttribute('aria-label', 'Trang sau');
-        const goToPage = (requested) => {
-          const value = Number(requested);
-          const totalPages = Math.max(1, Math.ceil(filteredRows.length / localPageSize));
-          if (!Number.isInteger(value)) {
-            pageInput.value = String(localPage);
-            return;
-          }
-          localPage = Math.min(Math.max(value, 1), totalPages);
-          apply();
-        };
         previous.addEventListener('click', () => goToPage(localPage - 1));
         next.addEventListener('click', () => goToPage(localPage + 1));
         pageInput.addEventListener('change', () => goToPage(pageInput.value));
@@ -554,12 +714,164 @@
         pagination._next = next;
       }
 
+      function hasActiveClientCriteria() {
+        if (search.value.trim()) return true;
+        if (sortState) return true;
+        return Object.values(columnFilters).some((filter) => {
+          if (!filter) return false;
+          if (filter.type === 'date') return Boolean(filter.from || filter.to);
+          if (filter.type === 'amount') {
+            return filter.operator === 'range'
+              ? Boolean(filter.min !== '' || filter.max !== '')
+              : Boolean(filter.value !== '');
+          }
+          return Boolean(filter.value);
+        });
+      }
+
+      function refreshSelectOptions() {
+        controlsByColumn.forEach((control, index) => {
+          if (!control?.matches('select')) return;
+          const previousValue = control.value;
+          const knownValues = new Set(Array.from(control.options).map((option) => option.value));
+          filterOptions(index).sort((a, b) => a.localeCompare(b, 'vi')).forEach((value) => {
+            const optionValue = normalized(value);
+            if (!optionValue || knownValues.has(optionValue)) return;
+            const option = document.createElement('option');
+            option.value = optionValue;
+            option.textContent = value;
+            control.appendChild(option);
+            knownValues.add(optionValue);
+          });
+          control.value = previousValue;
+        });
+      }
+
+      function applySortToRows(targetRows) {
+        if (!sortState) return;
+        const idx = sortState.index;
+        const type = filterType(idx);
+        targetRows.sort((a, b) => {
+          const left = cellText(a.cells[idx]);
+          const right = cellText(b.cells[idx]);
+          let result = 0;
+          if (type === 'amount') {
+            const l = parseNumber(left);
+            const r = parseNumber(right);
+            if (Number.isNaN(l) && Number.isNaN(r)) result = 0;
+            else if (Number.isNaN(l)) result = 1;
+            else if (Number.isNaN(r)) result = -1;
+            else result = l - r;
+          } else if (type === 'date') {
+            const l = parseDate(left);
+            const r = parseDate(right);
+            if (!l && !r) result = 0;
+            else if (!l) result = 1;
+            else if (!r) result = -1;
+            else result = l.getTime() - r.getTime();
+          } else {
+            result = left.localeCompare(right, 'vi', { numeric: true, sensitivity: 'base' });
+          }
+          return sortState.descending ? -result : result;
+        });
+      }
+
+      function ensureAllPagesLoaded() {
+        if (allPagesLoaded || !serverPagination || !serverBase) return Promise.resolve(true);
+        if (hydrationPromise) return hydrationPromise;
+        isHydrating = true;
+        updateServerPaginationUi();
+        const maxPages = Math.min(serverTotalPages, MAX_HYDRATE_PAGES);
+        const currentZeroIndex = serverCurrentPage - 1;
+        const currentRows = Array.from(tbody.querySelectorAll('tr')).filter((row) =>
+          row.querySelectorAll('td').length && !row.querySelector('td[colspan]'));
+        const pageBuckets = new Array(maxPages);
+        if (currentZeroIndex >= 0 && currentZeroIndex < maxPages) {
+          pageBuckets[currentZeroIndex] = currentRows;
+        }
+        const pagesToFetch = [];
+        for (let p = 0; p < maxPages; p++) {
+          if (p !== currentZeroIndex) pagesToFetch.push(p);
+        }
+        const fetchPage = async (pageNum) => {
+          const url = new URL(serverBase, location.href);
+          url.searchParams.set(serverParam, String(pageNum));
+          const response = await fetch(url.href, {
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'fetch' }
+          });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const html = await response.text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const matchedTable = doc.querySelectorAll('.table-wrap .tbl')[tableIndex];
+          const matchedBody = matchedTable?.tBodies?.[0];
+          if (!matchedBody) return [];
+          return Array.from(matchedBody.querySelectorAll('tr'))
+            .filter((tr) => tr.querySelectorAll('td').length && !tr.querySelector('td[colspan]'))
+            .map((tr) => {
+              const imported = document.importNode(tr, true);
+              if (!hasSerialNumber) {
+                const serialCell = imported.insertCell(0);
+                serialCell.className = 'table-serial-number';
+                serialCell.textContent = '';
+              } else if (imported.cells[0]) {
+                imported.cells[0].classList.add('table-serial-number');
+              }
+              return imported;
+            });
+        };
+        hydrationPromise = (async () => {
+          try {
+            const concurrency = 6;
+            let cursor = 0;
+            const worker = async () => {
+              while (cursor < pagesToFetch.length) {
+                const pageNum = pagesToFetch[cursor++];
+                pageBuckets[pageNum] = await fetchPage(pageNum);
+              }
+            };
+            await Promise.all(Array.from({ length: Math.min(concurrency, pagesToFetch.length) }, worker));
+            const merged = [];
+            pageBuckets.forEach((bucket) => {
+              if (bucket && bucket.length) merged.push(...bucket);
+            });
+            isMutatingRows = true;
+            try {
+              const preserved = Array.from(tbody.querySelectorAll('tr')).filter((row) =>
+                !row.querySelectorAll('td').length || row.querySelector('td[colspan]'));
+              if (sortState) applySortToRows(merged);
+              tbody.replaceChildren(...merged, ...preserved);
+            } finally {
+              isMutatingRows = false;
+            }
+            allPagesLoaded = true;
+            isHydrating = false;
+            initializeActionIcons();
+            apply();
+            if (search.matches(':focus')) renderSuggestions();
+            return true;
+          } catch (error) {
+            console.warn('Không thể tải đầy đủ các trang của bảng để lọc.', error);
+            isHydrating = false;
+            hydrationPromise = null;
+            apply();
+            return false;
+          }
+        })();
+        return hydrationPromise;
+      }
+
       function clearFilterValues(container) {
-        container.querySelectorAll('input, select').forEach((control) => {
+        if (!container) return;
+        const targets = container.matches?.('input, select')
+          ? [container]
+          : Array.from(container.querySelectorAll('input, select'));
+        targets.forEach((control) => {
           if (control.type === 'checkbox' || control.type === 'radio') control.checked = false;
+          else if (control.tagName === 'SELECT' && control.closest('.smart-amount-filter')) control.value = 'eq';
           else control.value = '';
         });
-        container.querySelectorAll('.smart-amount-fields').forEach((group) => { group.dataset.range = 'false'; });
+        container.querySelectorAll?.('.smart-amount-fields').forEach((group) => { group.dataset.range = 'false'; });
       }
 
       function resetColumnFilters() {
@@ -649,13 +961,14 @@
         clearAll.className = 'smart-active-filter-clear';
         clearAll.textContent = 'Xóa tất cả';
         clearAll.addEventListener('click', () => {
+          const shouldReloadServer = hasActiveServerFilters();
           search.value = '';
           clearFilterValues(filterFields);
           if (pageFilterArea) clearFilterValues(pageFilterArea);
           resetColumnFilters();
           localPage = 1;
           const form = pageFilterArea?.querySelector('form');
-          if (form) form.requestSubmit();
+          if (form && shouldReloadServer) form.requestSubmit();
           else apply();
         });
         activeFilters.appendChild(clearAll);
@@ -691,11 +1004,14 @@
         const button = filterButtons.get(index);
         if (button) button.classList.toggle('smart-column-filter-active', active);
         localPage = 1;
+        if (active) ensureAllPagesLoaded();
         apply();
       }
 
       function openFilter(index) {
+        ensureAllPagesLoaded();
         if (pageFilterArea) pageFilterArea.hidden = true;
+        if (applyPageFiltersBtn) applyPageFiltersBtn.hidden = true;
         filterFields.querySelectorAll('label').forEach((label) => {
           label.hidden = Number(label.dataset.column) !== index;
         });
@@ -723,13 +1039,13 @@
             const needle = normalized(value);
             const negative = field.startsWith('-');
             groups[groups.length - 1].push((row) => {
-              const cell = normalized(row.cells[index]?.textContent || '');
+              const cell = normalized(cellText(row.cells[index]));
               const found = cell.includes(needle);
               return negative ? !found : found;
             });
           } else {
             const needle = normalized(value);
-            groups[groups.length - 1].push((row) => normalized(row.textContent).includes(needle));
+            groups[groups.length - 1].push((row) => normalized(rowSearchText(row)).includes(needle));
           }
         }
         return { groups: groups.filter((group) => group.length), error: '' };
@@ -819,48 +1135,15 @@
       }
 
       function filterType(index) {
-        const header = normalized(headers[index] || '');
-        if (/(ngay|date|time|thoi gian|luc|at)$/.test(header) || /ngay|date|time|thoi gian/.test(header)) return 'date';
-        if (/(tien|gia|amount|revenue|profit|cost|don|ton|giu|kha dung|quantity|phi|lai)/.test(header)) return 'amount';
-        return /(trang thai|tinh trang|status)/.test(header) ? 'select' : 'text';
+        return classifyFilterType(headers[index]);
       }
 
       function filterOptions(index) {
-        const header = normalized(headers[index] || '');
-        const found = rows.map((row) => row.cells[index]?.textContent.trim() || '').filter(Boolean);
-        if (/(trang thai|status)/.test(header)) {
-          const serverOptions = serverStatusSelect ? Array.from(serverStatusSelect.options) : [];
-          serverOptions.forEach((option) => {
-            if (option.value) found.push(option.value);
-          });
-          if (serverOptions.length <= 1) {
-            found.push(
-              'ACTIVE', 'APPROVED', 'CANCELLED', 'CLOSED', 'COMPLETED', 'CONFIRMED', 'CONVERTED',
-              'DEFECTIVE', 'DIAGNOSING', 'DONE', 'DRAFT', 'EXPIRED', 'GOOD', 'HUMAN', 'INACTIVE',
-              'IN_STOCK', 'IN_TRANSIT', 'NEW', 'OPEN', 'ORDERED', 'PAID', 'PENDING', 'RECEIVED',
-              'REJECTED', 'RELEASED', 'REPAIRING', 'REQUESTED', 'RESERVED', 'RETURNED', 'SCHEDULED',
-              'SOLD', 'UNCHECKED', 'USED', 'WAITING', 'WAITING_PARTS', 'WARRANTY', 'AI'
-            );
-          }
-        }
+        const type = filterType(index);
+        const found = rows
+          .map((row) => (type === 'select' ? cellBadgeText(row.cells[index]) : cellText(row.cells[index])))
+          .filter(Boolean);
         return Array.from(new Set(found));
-      }
-
-      function parseNumber(value) {
-        const text = String(value || '').replace(/[^\d,.-]/g, '');
-        if (!text) return NaN;
-        if (text.includes('.') && text.includes(',')) {
-          return Number(text.lastIndexOf(',') > text.lastIndexOf('.') ? text.replace(/\./g, '').replace(',', '.') : text.replace(/,/g, ''));
-        }
-        return Number(text.replace(/[.,](?=\d{3}(?:\D|$))/g, '').replace(',', '.'));
-      }
-
-      function parseDate(value) {
-        const text = String(value || '').trim();
-        const local = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
-        if (local) return new Date(+local[3], +local[2] - 1, +local[1], +(local[4] || 0), +(local[5] || 0), +(local[6] || 0));
-        const parsed = new Date(text);
-        return Number.isNaN(parsed.getTime()) ? null : parsed;
       }
 
       function createColumnFilter(index, cell) {
@@ -915,17 +1198,16 @@
             ? { index, descending: !sortState.descending }
             : { index, descending: false };
           localPage = 1;
-          rows.sort((a, b) => {
-            const left = a.cells[index]?.textContent.trim() || '';
-            const right = b.cells[index]?.textContent.trim() || '';
-            const result = left.localeCompare(right, 'vi', { numeric: true, sensitivity: 'base' });
-            return sortState.descending ? -result : result;
-          });
-          rows.forEach((row) => tbody.appendChild(row));
-          rows.forEach((row, rowIndex) => {
-            const serialCell = row.querySelector('.table-serial-number');
-            if (serialCell) serialCell.textContent = String(rowIndex + 1);
-          });
+          ensureAllPagesLoaded();
+          rows = Array.from(tbody.querySelectorAll('tr')).filter((row) =>
+            row.querySelectorAll('td').length && !row.querySelector('td[colspan]'));
+          applySortToRows(rows);
+          isMutatingRows = true;
+          try {
+            rows.forEach((row) => tbody.appendChild(row));
+          } finally {
+            isMutatingRows = false;
+          }
           headerCells.forEach((cell, cellIndex) => {
             const sortButton = cell.querySelector('.smart-sort-button');
             if (!sortButton) return;
@@ -940,19 +1222,7 @@
       function apply() {
         rows = Array.from(tbody.querySelectorAll('tr')).filter((row) =>
           row.querySelectorAll('td').length && !row.querySelector('td[colspan]'));
-        controlsByColumn.forEach((control, index) => {
-          if (!control.matches('select')) return;
-          const knownValues = new Set(Array.from(control.options).map((option) => option.value));
-          filterOptions(index).forEach((value) => {
-            const optionValue = normalized(value);
-            if (knownValues.has(optionValue)) return;
-            const option = document.createElement('option');
-            option.value = optionValue;
-            option.textContent = value;
-            control.appendChild(option);
-            knownValues.add(optionValue);
-          });
-        });
+        refreshSelectOptions();
         const parsed = parseQuery(search.value.trim());
         searchError.textContent = parsed.error || '';
         searchError.hidden = !parsed.error;
@@ -961,8 +1231,10 @@
         rows.forEach((row) => {
           const matchesSearch = needleMatches(row);
           const matchesColumns = Object.entries(columnFilters).every(([index, filter]) => {
-            const value = row.cells[Number(index)]?.textContent || '';
+            const cellEl = row.cells[Number(index)];
+            const value = cellText(cellEl);
             if (filter.type === 'date') {
+              if (!filter.from && !filter.to) return true;
               const actual = parseDate(value);
               if (!actual) return false;
               if (filter.from && actual < new Date(filter.from + 'T00:00:00')) return false;
@@ -973,27 +1245,37 @@
               return true;
             }
             if (filter.type === 'amount') {
+              const hasValue = filter.operator === 'range'
+                ? (filter.min !== '' || filter.max !== '')
+                : filter.value !== '';
+              if (!hasValue) return true;
               const actual = parseNumber(value);
+              if (Number.isNaN(actual)) return false;
               const expected = Number(filter.value);
               const min = Number(filter.min);
               const max = Number(filter.max);
               if (filter.operator === 'range') {
                 return (filter.min === '' || actual >= min) && (filter.max === '' || actual <= max);
               }
-              if (filter.value === '') return true;
               if (filter.operator === 'gt') return actual > expected;
               if (filter.operator === 'gte') return actual >= expected;
               if (filter.operator === 'lt') return actual < expected;
               if (filter.operator === 'lte') return actual <= expected;
               return actual === expected;
             }
-            const cell = normalized(value);
             const filterValue = normalized(filter.value);
-            return !filterValue || (filter.type === 'select' ? cell === filterValue : cell.includes(filterValue));
+            if (!filterValue) return true;
+            if (filter.type === 'select') {
+              const badge = normalized(cellBadgeText(cellEl));
+              const full = normalized(value);
+              return badge === filterValue || full === filterValue;
+            }
+            return normalized(value).includes(filterValue);
           });
           if (matchesSearch && matchesColumns) filteredRows.push(row);
         });
-        if (serverPagination) {
+        const activeClient = hasActiveClientCriteria();
+        if (serverPagination && !allPagesLoaded && !activeClient && !isHydrating) {
           filteredRows.forEach((row, rowIndex) => {
             row.hidden = false;
             const serialCell = row.querySelector('.table-serial-number');
@@ -1001,30 +1283,44 @@
           });
           rows.forEach((row) => { if (!filteredRows.includes(row)) row.hidden = true; });
         } else {
-          const totalPages = Math.max(1, Math.ceil(filteredRows.length / localPageSize));
-          localPage = Math.min(localPage, totalPages);
-          const start = (localPage - 1) * localPageSize;
-          const pageRows = new Set(filteredRows.slice(start, start + localPageSize));
+          const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+          localPage = Math.min(Math.max(localPage, 1), totalPages);
+          const start = (localPage - 1) * pageSize;
+          const pageSlice = filteredRows.slice(start, start + pageSize);
+          const pageIndexByRow = new Map(pageSlice.map((row, idx) => [row, start + idx + 1]));
           rows.forEach((row) => {
-            row.hidden = !pageRows.has(row);
+            const serialNum = pageIndexByRow.get(row);
+            row.hidden = serialNum === undefined;
             if (!row.hidden) {
               const serialCell = row.querySelector('.table-serial-number');
-              if (serialCell) serialCell.textContent = String(start + filteredRows.indexOf(row) + 1);
+              if (serialCell) serialCell.textContent = String(serialNum);
             }
           });
-          pageInput.max = String(totalPages);
-          pageInput.value = String(localPage);
-          pageCountLabel.textContent = '/ ' + totalPages;
-          pagination._pageSummary.textContent = `${filteredRows.length.toLocaleString('vi-VN')} bản ghi · Trang ${localPage} / ${totalPages}`;
-          pagination._previous.disabled = localPage <= 1;
-          pagination._next.disabled = localPage >= totalPages;
+          if (serverPagination) {
+            updateServerPaginationUi();
+          } else {
+            pageInput.max = String(totalPages);
+            pageInput.value = String(localPage);
+            pageCountLabel.textContent = '/ ' + totalPages;
+            pagination._pageSummary.textContent = `${filteredRows.length.toLocaleString('vi-VN')} bản ghi · Trang ${localPage} / ${totalPages}`;
+            pagination._previous.disabled = localPage <= 1;
+            pagination._next.disabled = localPage >= totalPages;
+          }
         }
-        empty.hidden = filteredRows.length !== 0;
+        empty.hidden = filteredRows.length !== 0 || isHydrating;
         renderActiveFilters();
       }
 
-      search.addEventListener('input', () => { localPage = 1; apply(); renderSuggestions(); });
-      search.addEventListener('focus', renderSuggestions);
+      search.addEventListener('input', () => {
+        localPage = 1;
+        if (search.value.trim()) ensureAllPagesLoaded();
+        apply();
+        renderSuggestions();
+      });
+      search.addEventListener('focus', () => {
+        ensureAllPagesLoaded();
+        renderSuggestions();
+      });
       search.addEventListener('blur', () => window.setTimeout(() => { suggestions.hidden = true; }, 120));
       search.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') suggestions.hidden = true;
@@ -1034,7 +1330,10 @@
         }
       });
       apply();
-      const tableObserver = new MutationObserver(() => apply());
+      const tableObserver = new MutationObserver(() => {
+        if (isMutatingRows) return;
+        apply();
+      });
       tableObserver.observe(tbody, { childList: true });
     });
   }
@@ -1170,6 +1469,7 @@
       const input = event.target.closest('.table-foot-page-input input');
       if (!input) return;
       const footer = input.closest('.table-foot');
+      if (footer?.dataset.clientPaginated === 'true') return;
       const totalPages = Number(footer?.dataset.pageTotal);
       const requested = Number(input.value);
       if (!footer || !Number.isInteger(requested) || !Number.isInteger(totalPages) || totalPages < 1) {
@@ -1185,6 +1485,8 @@
     });
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' || !event.target.matches('.table-foot-page-input input')) return;
+      const footer = event.target.closest('.table-foot');
+      if (footer?.dataset.clientPaginated === 'true') return;
       event.preventDefault();
       event.target.dispatchEvent(new Event('change', { bubbles: true }));
     });

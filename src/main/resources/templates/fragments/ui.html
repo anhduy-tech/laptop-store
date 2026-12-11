@@ -82,7 +82,7 @@
      `base` phải kết thúc bằng ? hoặc & và đã có ít nhất một tham số. Trang có hai bảng dùng tablefootp(page, base, tenThamSo).
      Hai fragment được viết độc lập (không gọi nhau) và không dùng tên tham số `param` vì trùng biến có sẵn của Thymeleaf. -->
 <div th:fragment="tablefoot(page, base)" th:if="${page != null and page.totalElements gt 0}" class="table-foot"
-     th:attr="data-page-base=${base},data-page-param='page',data-page-offset=${page.number * page.size},data-page-current=${page.number + 1},data-page-total=${page.totalPages}"
+     th:attr="data-page-base=${base},data-page-param='page',data-page-offset=${page.number * page.size},data-page-size=${page.size},data-page-current=${page.number + 1},data-page-total=${page.totalPages},data-total-elements=${page.totalElements}"
      th:with="cur=${page.number}, last=${page.totalPages - 1}">
   <p class="table-foot-info"><b th:text="${page.totalElements}">100</b> bản ghi · Trang <b th:text="${cur + 1}">1</b> / <b th:text="${last + 1}">9</b></p>
   <nav class="pager" aria-label="Phân trang">
@@ -98,7 +98,7 @@
 </div>
 
 <div th:fragment="tablefootp(page, base, pname)" th:if="${page != null and page.totalElements gt 0}" class="table-foot"
-     th:attr="data-page-base=${base},data-page-param=${pname},data-page-offset=${page.number * page.size},data-page-current=${page.number + 1},data-page-total=${page.totalPages}"
+     th:attr="data-page-base=${base},data-page-param=${pname},data-page-offset=${page.number * page.size},data-page-size=${page.size},data-page-current=${page.number + 1},data-page-total=${page.totalPages},data-total-elements=${page.totalElements}"
      th:with="cur=${page.number}, last=${page.totalPages - 1}">
   <p class="table-foot-info"><b th:text="${page.totalElements}">100</b> bản ghi · Trang <b th:text="${cur + 1}">1</b> / <b th:text="${last + 1}">9</b></p>
   <nav class="pager" aria-label="Phân trang">
