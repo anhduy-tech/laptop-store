@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.lapstore.common.dto.IdName;
 import com.lapstore.common.exception.BusinessException;
 import com.lapstore.common.exception.NotFoundException;
+import com.lapstore.config.Portal;
+import com.lapstore.config.PortalContext;
 import com.lapstore.sales.repo.CustomerOrderRepository;
 import com.lapstore.sales.repo.PaymentRepository;
 import com.lapstore.staff.domain.AppUser;
@@ -177,8 +179,12 @@ class StaffAttendanceServiceImpl implements StaffAttendanceService {
         }
 
         Instant now = Instant.now();
-        BigDecimal cashSales = payments.sumCashPaymentsReceivedByBetween(
-                assignment.getStaff().getId(), assignment.getId(), record.getCheckIn(), now);
+        Portal portal = PortalContext.get();
+        boolean canReadPayments = portal == null || portal == Portal.SALES || portal == Portal.ADMIN;
+        BigDecimal cashSales = canReadPayments
+                ? payments.sumCashPaymentsReceivedByBetween(
+                        assignment.getStaff().getId(), assignment.getId(), record.getCheckIn(), now)
+                : BigDecimal.ZERO;
         BigDecimal expected = record.getOpeningCash().add(cashSales == null ? BigDecimal.ZERO : cashSales);
         ShiftHandover handover = new ShiftHandover();
         handover.setAssignment(assignment);

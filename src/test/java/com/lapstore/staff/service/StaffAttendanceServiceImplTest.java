@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -13,6 +14,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.lapstore.config.Portal;
+import com.lapstore.config.PortalContext;
 import com.lapstore.sales.repo.CustomerOrderRepository;
 import com.lapstore.sales.repo.PaymentRepository;
 import com.lapstore.staff.domain.AppUser;
@@ -62,6 +65,33 @@ class StaffAttendanceServiceImplTest {
         assertEquals(new BigDecimal("-50000"), handover.getCashVariance());
         assertEquals("CLOSED", handover.getStatus());
         assertNotNull(record.getCheckOut());
+        assertEquals("COMPLETED", assignment.getStatus());
+    }
+
+    @Test
+    void checkOutOnConsultPortalDoesNotQueryPaymentsTable() {
+        AppUser employee = new AppUser();
+        employee.setUsername("consult01");
+        ShiftAssignment assignment = new ShiftAssignment();
+        assignment.setStaff(employee);
+        Attendance record = new Attendance();
+        record.setAssignment(assignment);
+        record.setCheckIn(Instant.now().minusSeconds(1800));
+        record.setOpeningCash(BigDecimal.ZERO);
+
+        when(assignments.findByIdAndStaff_Username(any(), any())).thenReturn(Optional.of(assignment));
+        when(attendance.findByAssignment_Id(any())).thenReturn(Optional.of(record));
+        when(orders.countByHandledBy_IdAndChannelAndStatus(any(), any(), any())).thenReturn(0L);
+        when(handovers.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        PortalContext.set(Portal.CONSULT);
+        try {
+            service.checkOut(2L, null, BigDecimal.ZERO, null, "consult01");
+        } finally {
+            PortalContext.clear();
+        }
+
+        verifyNoInteractions(payments);
         assertEquals("COMPLETED", assignment.getStatus());
     }
 }
