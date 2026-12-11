@@ -8,14 +8,23 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.security.web.context.SecurityContextRepository;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
         @Bean
+        SecurityContextRepository portalSecurityContextRepository() {
+                return new PortalSecurityContextRepository();
+        }
+
+        @Bean
         @Order(1)
-        SecurityFilterChain adminChain(HttpSecurity http) throws Exception {
+        SecurityFilterChain adminChain(HttpSecurity http, SecurityContextRepository securityContextRepository)
+                        throws Exception {
                 http.securityMatcher("/admin/**")
+                                .securityContext(context -> context.securityContextRepository(securityContextRepository))
                                 .csrf(csrf -> csrf.csrfTokenRepository(new PortalCsrfTokenRepository()))
                                 .authorizeHttpRequests(a -> a
                                                 .requestMatchers("/admin/login").permitAll()
@@ -25,6 +34,8 @@ public class SecurityConfig {
                                                 .failureUrl("/admin/login?error")
                                                 .defaultSuccessUrl("/admin", true))
                                 .logout(l -> l.logoutUrl("/admin/logout")
+                                                .invalidateHttpSession(false)
+                                                .addLogoutHandler(portalLogoutHandler(securityContextRepository))
                                                 .logoutSuccessUrl("/admin/login?logout"))
                                 // trang chạy trong tab (iframe) của workspace cần cùng origin
                                 .headers(h -> h.frameOptions(fo -> fo.sameOrigin()));
@@ -33,8 +44,10 @@ public class SecurityConfig {
 
         @Bean
         @Order(2)
-        SecurityFilterChain staffChain(HttpSecurity http) throws Exception {
+        SecurityFilterChain staffChain(HttpSecurity http, SecurityContextRepository securityContextRepository)
+                        throws Exception {
                 http.securityMatcher("/staff/**")
+                                .securityContext(context -> context.securityContextRepository(securityContextRepository))
                                 .csrf(csrf -> csrf.csrfTokenRepository(new PortalCsrfTokenRepository()))
                                 .authorizeHttpRequests(a -> a
                                                 .requestMatchers("/staff/login").permitAll()
@@ -51,6 +64,8 @@ public class SecurityConfig {
                                                                 Portal.byPort(req.getLocalPort()).map(Portal::prefix)
                                                                                 .orElse("/shop"))))
                                 .logout(l -> l.logoutUrl("/staff/logout")
+                                                .invalidateHttpSession(false)
+                                                .addLogoutHandler(portalLogoutHandler(securityContextRepository))
                                                 .logoutSuccessUrl("/staff/login?logout"))
                                 .headers(h -> h.frameOptions(fo -> fo.sameOrigin()));
                 return http.build();
@@ -58,10 +73,19 @@ public class SecurityConfig {
 
         @Bean
         @Order(3)
-        SecurityFilterChain shopChain(HttpSecurity http) throws Exception {
-                http.csrf(csrf -> csrf.csrfTokenRepository(new PortalCsrfTokenRepository()))
+        SecurityFilterChain shopChain(HttpSecurity http, SecurityContextRepository securityContextRepository)
+                        throws Exception {
+                http.securityContext(context -> context.securityContextRepository(securityContextRepository))
+                                .csrf(csrf -> csrf.csrfTokenRepository(new PortalCsrfTokenRepository()))
                                 .authorizeHttpRequests(a -> a.anyRequest().permitAll());
                 return http.build();
+        }
+
+        private SecurityContextLogoutHandler portalLogoutHandler(SecurityContextRepository repository) {
+                SecurityContextLogoutHandler handler = new SecurityContextLogoutHandler();
+                handler.setInvalidateHttpSession(false);
+                handler.setSecurityContextRepository(repository);
+                return handler;
         }
 
         @Bean

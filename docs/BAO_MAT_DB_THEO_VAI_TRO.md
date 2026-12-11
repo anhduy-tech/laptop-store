@@ -50,3 +50,7 @@ Về "quyền được ghi trên DB": quyền ghi của từng cổng nằm tron
 - Mật khẩu mẫu chỉ để demo. Dùng biến môi trường (`DB_PWD_SHOP`...) hoặc kho bí mật khi triển khai thật.
 - Quyền nhận qua role không dùng được trong PL/SQL chạy theo quyền người định nghĩa; ứng dụng hiện chỉ dùng SQL thuần nên không ảnh hưởng.
 - Hibernate `ddl-auto: validate` cần tài khoản lúc khởi động nhìn thấy cả 69 bảng; pool mặc định là `ADMIN` nên đủ quyền.
+
+## 7. Cô lập đăng nhập giữa các cổng trên cùng trình duyệt
+- Các cổng cùng host vẫn có thể dùng chung HTTP session để giữ giỏ hàng và dữ liệu phiên khác. Tuy nhiên, Spring Security lưu `SecurityContext` dưới khóa session riêng theo cổng, nên đăng nhập ở một cổng không ghi đè người dùng đã đăng nhập ở cổng khác.
+- Đăng xuất chỉ xóa context của cổng hiện tại, không vô hiệu hóa toàn bộ HTTP session dùng chung.
