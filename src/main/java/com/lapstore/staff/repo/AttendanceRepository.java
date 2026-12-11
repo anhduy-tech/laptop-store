@@ -1,6 +1,8 @@
 package com.lapstore.staff.repo;
 
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -14,6 +16,10 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
 
     @EntityGraph(attributePaths = { "assignment", "assignment.staff", "assignment.shiftTemplate", "assignment.branch" })
     Optional<Attendance> findByAssignment_Id(Long assignmentId);
+
+    boolean existsByAssignment_Id(Long assignmentId);
+
+    List<Attendance> findByAssignment_IdIn(Collection<Long> assignmentIds);
 
     @EntityGraph(attributePaths = { "assignment", "assignment.staff", "assignment.shiftTemplate", "assignment.branch" })
     Optional<Attendance> findFirstByAssignment_Staff_UsernameAndCheckInIsNotNullAndCheckOutIsNullOrderByCheckInDesc(

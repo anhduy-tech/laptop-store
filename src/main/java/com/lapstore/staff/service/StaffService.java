@@ -42,5 +42,14 @@ public interface StaffService {
 
     List<ShiftRow> shifts();
 
+    /** @throws com.lapstore.common.exception.NotFoundException */
+    ShiftRow shift(long id);
+
     void assignShift(ShiftAssignCommand command);
+
+    /** Sửa phân ca (chặn nếu ca đã vào / đã chấm công). */
+    void updateShift(long id, ShiftAssignCommand command);
+
+    /** Xóa phân ca (chặn nếu ca đã vào / đã chấm công). */
+    void deleteShift(long id);
 }

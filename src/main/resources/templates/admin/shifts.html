@@ -1,18 +1,51 @@
 <html th:replace="~{layout/staff :: layout(~{::title}, ~{::section})}" xmlns:th="http://www.thymeleaf.org">
 <head><title>Xếp ca – Lapstore Admin</title></head>
 <body><section class="space-y-6">
-<div class="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h1 class="page-title">Xếp ca</h1><p class="page-sub">Phân ca làm việc cho nhân viên.</p></div></div>
-  <form th:action="@{/admin/shifts}" th:object="${form}" method="post" class="card grid gap-4 sm:grid-cols-2 xl:grid-cols-5 sm:items-end">
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h1 class="page-title">Xếp ca</h1><p class="page-sub">Phân ca, chỉnh sửa hoặc xóa ca chưa chấm công cho nhân viên.</p></div></div>
+  <div th:if="${editingShift != null}" class="card border-brand-500/40 bg-brand-50/40 flex flex-wrap items-center justify-between gap-3 py-3">
+    <p class="text-sm font-medium">
+      Đang chỉnh sửa ca ngày <b th:text="${editingShift.date}">05/11/2026</b> của <b th:text="${editingShift.userName}">NV</b> (<span th:text="${editingShift.shift}">Ca sáng</span> · <span th:text="${editingShift.branch}">CN</span>).
+    </p>
+    <a th:href="@{/admin/shifts}" class="btn-ghost btn-sm">Hủy sửa</a>
+  </div>
+  <form th:action="${editingShift != null} ? @{/admin/shifts/{id}/edit(id=${editingShift.id})} : @{/admin/shifts}"
+        th:object="${form}" method="post" class="card grid gap-4 sm:grid-cols-2 xl:grid-cols-5 sm:items-end">
     <div><label class="label" for="userId">Nhân viên</label><select class="input-field" id="userId" th:field="*{userId}" required="required"><option value="" disabled="disabled">Chọn nhân viên</option><option th:each="u : ${users}" th:value="${u.id}" th:text="${u.name}">NV</option></select></div>
     <div><label class="label" for="templateId">Mẫu ca</label><select class="input-field" id="templateId" th:field="*{templateId}" required="required"><option value="" disabled="disabled">Chọn ca</option><option th:each="t : ${templates}" th:value="${t.id}" th:text="${t.name}">Ca sáng</option></select></div>
     <div><label class="label" for="branchId">Chi nhánh</label><select class="input-field" id="branchId" th:field="*{branchId}" required="required"><option value="" disabled="disabled">Chọn chi nhánh</option><option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}">CN</option></select></div>
-    <div><label class="label" for="workDate">Ngày</label><input class="input-field" id="workDate" th:field="*{workDate}" type="date" required="required" th:min="${minWorkDate}"/></div>
-    <button class="btn-primary" type="submit">Phân ca</button></form>
+    <div><label class="label" for="workDate">Ngày</label><input class="input-field" id="workDate" th:field="*{workDate}" type="date" required="required" th:attr="min=${editingShift == null ? minWorkDate : null}"/></div>
+    <div class="flex gap-2">
+      <button class="btn-primary flex-1" type="submit" th:text="${editingShift != null ? 'Lưu thay đổi' : 'Phân ca'}">Phân ca</button>
+      <a th:if="${editingShift != null}" th:href="@{/admin/shifts}" class="btn-secondary">Hủy</a>
+    </div>
+  </form>
   <p class="hint" th:if="${users.isEmpty() or templates.isEmpty() or branches.isEmpty()}">
     Chưa đủ dữ liệu để phân ca: cần có nhân viên đang hoạt động, mẫu ca và chi nhánh đang mở.
   </p>
   <th:block th:if="${assignments.isEmpty()}"><div th:replace="~{fragments/ui :: empty('Chưa có phân ca')}"></div></th:block>
-  <div th:unless="${assignments.isEmpty()}" class="table-wrap"><table class="tbl"><thead><tr><th>Ngày</th><th>Nhân viên</th><th>Ca</th><th>Chi nhánh</th></tr></thead>
-    <tbody><tr th:each="a : ${assignments}"><td th:text="${a.date}">05/11</td><td class="font-medium" th:text="${a.userName}">NV</td><td th:text="${a.shift}">Ca sáng</td><td th:text="${a.branch}">CN</td></tr></tbody></table></div>
+  <div th:unless="${assignments.isEmpty()}" class="table-wrap"><table class="tbl"><thead><tr><th>Ngày</th><th>Nhân viên</th><th>Ca</th><th>Chi nhánh</th><th>Trạng thái</th><th class="text-right">Thao tác</th></tr></thead>
+    <tbody><tr th:each="a : ${assignments}">
+      <td th:text="${a.date}">05/11/2026</td>
+      <td class="font-medium" th:text="${a.userName}">NV</td>
+      <td th:text="${a.shift}">Ca sáng</td>
+      <td th:text="${a.branch}">CN</td>
+      <td>
+        <span class="badge"
+              th:classappend="${a.statusCode == 'COMPLETED'} ? 'badge-green' : (${a.statusCode == 'CHECKED_IN'} ? 'badge-amber' : (${a.statusCode == 'SCHEDULED'} ? 'badge-blue' : 'badge-gray'))"
+              th:text="${a.statusLabel}">Chưa vào ca</span>
+      </td>
+      <td class="whitespace-nowrap text-right">
+        <div th:if="${a.editable}" class="inline-flex items-center justify-end gap-2">
+          <a class="btn-secondary btn-sm" th:href="@{/admin/shifts(edit=${a.id})}">Sửa</a>
+          <form th:action="@{/admin/shifts/{id}/delete(id=${a.id})}" method="post"
+                data-confirm="Xóa ca làm việc này?">
+            <button class="btn-danger btn-sm" type="submit">Xóa</button>
+          </form>
+        </div>
+        <span th:unless="${a.editable}" class="hint text-xs"
+              th:text="${a.statusCode == 'CHECKED_IN' or a.statusCode == 'COMPLETED' ? 'Đã chấm công' : 'Đã khóa'}"
+              title="Ca đã vào / đã chấm công hoặc đã hoàn tất nên không thể sửa hay xóa">Đã chấm công</span>
+      </td>
+    </tr></tbody></table></div>
   <div th:replace="~{fragments/ui :: tablefoot(${assignmentsPage}, @{/admin/shifts} + '?')}"></div>
 </section></body></html>

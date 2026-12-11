@@ -266,10 +266,12 @@ class UiPreviewController {
                 model.addAttribute("branches", List.of(m("id", 1, "name", "CN Hà Đông")));
                 model.addAttribute("assignments", e ? List.of()
                         : List.of(
-                                m("date", "05/11/2026", "userName", "Nguyễn Thị Lan", "shift", "Ca sáng", "branch",
-                                        "CN Hà Đông"),
-                                m("date", "06/11/2026", "userName", "Trần Văn Nam", "shift", "Ca chiều", "branch",
-                                        "CN Cầu Giấy")));
+                                m("id", 1, "date", "05/11/2026", "userName", "Nguyễn Thị Lan", "shift", "Ca sáng",
+                                        "branch", "CN Hà Đông", "statusLabel", "Đã kết ca", "statusCode", "COMPLETED",
+                                        "editable", false),
+                                m("id", 2, "date", "06/11/2026", "userName", "Trần Văn Nam", "shift", "Ca chiều",
+                                        "branch", "CN Cầu Giấy", "statusLabel", "Chưa vào ca", "statusCode", "SCHEDULED",
+                                        "editable", true)));
             }
             case "ad-03" -> model.addAttribute("proposals", e ? List.of()
                     : List.of(

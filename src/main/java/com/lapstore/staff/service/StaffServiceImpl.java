@@ -2,6 +2,7 @@ package com.lapstore.staff.service;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -26,7 +27,9 @@ import com.lapstore.common.exception.BusinessException;
 import com.lapstore.common.exception.NotFoundException;
 import com.lapstore.inventory.domain.Branch;
 import com.lapstore.inventory.repo.BranchRepository;
+import com.lapstore.sales.repo.CustomerOrderRepository;
 import com.lapstore.staff.domain.AppUser;
+import com.lapstore.staff.domain.Attendance;
 import com.lapstore.staff.domain.Role;
 import com.lapstore.staff.domain.ShiftAssignment;
 import com.lapstore.staff.domain.ShiftTemplate;
@@ -36,8 +39,10 @@ import com.lapstore.staff.dto.ShiftAssignCommand;
 import com.lapstore.staff.dto.ShiftRow;
 import com.lapstore.staff.dto.UserCommand;
 import com.lapstore.staff.repo.AppUserRepository;
+import com.lapstore.staff.repo.AttendanceRepository;
 import com.lapstore.staff.repo.RoleRepository;
 import com.lapstore.staff.repo.ShiftAssignmentRepository;
+import com.lapstore.staff.repo.ShiftHandoverRepository;
 import com.lapstore.staff.repo.ShiftTemplateRepository;
 import com.lapstore.staff.repo.UserRoleRepository;
 
@@ -45,6 +50,7 @@ import com.lapstore.staff.repo.UserRoleRepository;
 @Service
 class StaffServiceImpl implements StaffService {
     private static final Pattern USERNAME = Pattern.compile("^[a-z0-9._-]{3,50}$");
+    private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String ADMIN_ROLE = "ADMIN";
 
@@ -54,17 +60,25 @@ class StaffServiceImpl implements StaffService {
     private final BranchRepository branches;
     private final ShiftTemplateRepository templates;
     private final ShiftAssignmentRepository assignments;
+    private final AttendanceRepository attendance;
+    private final ShiftHandoverRepository handovers;
+    private final CustomerOrderRepository orders;
     private final PasswordEncoder encoder;
 
     StaffServiceImpl(AppUserRepository users, RoleRepository roles, UserRoleRepository userRoles,
             BranchRepository branches, ShiftTemplateRepository templates,
-            ShiftAssignmentRepository assignments, PasswordEncoder encoder) {
+            ShiftAssignmentRepository assignments, AttendanceRepository attendance,
+            ShiftHandoverRepository handovers, CustomerOrderRepository orders,
+            PasswordEncoder encoder) {
         this.users = users;
         this.roles = roles;
         this.userRoles = userRoles;
         this.branches = branches;
         this.templates = templates;
         this.assignments = assignments;
+        this.attendance = attendance;
+        this.handovers = handovers;
+        this.orders = orders;
         this.encoder = encoder;
     }
 
@@ -199,30 +213,151 @@ class StaffServiceImpl implements StaffService {
     @Transactional(readOnly = true)
     @PreAuthorize("hasAuthority('SHIFT_MANAGE')")
     public List<ShiftRow> shifts() {
-        LocalDate today = LocalDate.now();
-        return assignments.findByWorkDateBetweenOrderByWorkDateAscIdAsc(today.minusDays(3), today.plusDays(14)).stream()
-                .map(a -> new ShiftRow(a.getWorkDate().format(DMY), a.getStaff().getFullName(),
-                        a.getShiftTemplate().getName(), a.getBranch().getName()))
+        LocalDate today = LocalDate.now(ZONE);
+        List<ShiftAssignment> list = assignments.findByWorkDateBetweenOrderByWorkDateAscIdAsc(
+                today.minusDays(3), today.plusDays(30));
+        if (list.isEmpty()) {
+            return List.of();
+        }
+        List<Long> ids = list.stream().map(ShiftAssignment::getId).toList();
+        Map<Long, Attendance> attendanceByAssignment = new LinkedHashMap<>();
+        for (Attendance rec : attendance.findByAssignment_IdIn(ids)) {
+            attendanceByAssignment.put(rec.getAssignment().getId(), rec);
+        }
+        Set<Long> handoverIds = handovers.findAssignmentIdsWithHandover(ids);
+        Set<Long> orderIds = orders.findShiftAssignmentIdsWithOrders(ids);
+        Set<Long> leaveIds = assignments.findIdsWithLeaveRequest(ids);
+
+        return list.stream()
+                .map(a -> toShiftRow(a, attendanceByAssignment.get(a.getId()),
+                        handoverIds.contains(a.getId()),
+                        orderIds.contains(a.getId()),
+                        leaveIds.contains(a.getId())))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAuthority('SHIFT_MANAGE')")
+    public ShiftRow shift(long id) {
+        ShiftAssignment a = assignments.findDetailById(id)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy phân ca " + id));
+        Attendance rec = attendance.findByAssignment_Id(id).orElse(null);
+        boolean hasHandover = handovers.existsByAssignment_Id(id);
+        boolean hasOrder = orders.existsByShiftAssignment_Id(id);
+        boolean hasLeave = assignments.hasLeaveRequest(id);
+        return toShiftRow(a, rec, hasHandover, hasOrder, hasLeave);
     }
 
     @Override
     @Transactional
     @PreAuthorize("hasAuthority('SHIFT_MANAGE')")
     public void assignShift(ShiftAssignCommand cmd) {
-        AppUser staff = users.findByIdAndDeletedAtIsNull(cmd.userId())
+        LocalDate today = LocalDate.now(ZONE);
+        if (cmd.workDate() == null)
+            throw new BusinessException("Vui lòng chọn ngày làm việc.");
+        if (cmd.workDate().isBefore(today))
+            throw new BusinessException("Không thể phân ca cho ngày trong quá khứ.");
+        AppUser staff = resolveActiveStaff(cmd.userId());
+        ShiftTemplate t = resolveActiveTemplate(cmd.templateId());
+        Branch branch = resolveRequiredBranch(cmd.branchId());
+
+        ensureNoShiftConflict(staff, t, cmd.workDate(), null);
+
+        ShiftAssignment a = new ShiftAssignment();
+        a.setStaff(staff);
+        a.setShiftTemplate(t);
+        a.setBranch(branch);
+        a.setWorkDate(cmd.workDate());
+        a.setStatus("SCHEDULED");
+        a.setAssignedBy(currentUser());
+        assignments.save(a);
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasAuthority('SHIFT_MANAGE')")
+    public void updateShift(long id, ShiftAssignCommand cmd) {
+        ShiftAssignment a = requireEditableShift(id, "sửa");
+        if (cmd.workDate() == null)
+            throw new BusinessException("Vui lòng chọn ngày làm việc.");
+        LocalDate today = LocalDate.now(ZONE);
+        if (!cmd.workDate().equals(a.getWorkDate()) && cmd.workDate().isBefore(today)) {
+            throw new BusinessException("Không thể chuyển ca sang ngày trong quá khứ.");
+        }
+        AppUser staff = resolveActiveStaff(cmd.userId());
+        ShiftTemplate t = resolveActiveTemplate(cmd.templateId());
+        Branch branch = resolveRequiredBranch(cmd.branchId());
+
+        ensureNoShiftConflict(staff, t, cmd.workDate(), id);
+
+        a.setStaff(staff);
+        a.setShiftTemplate(t);
+        a.setBranch(branch);
+        a.setWorkDate(cmd.workDate());
+        a.setAssignedBy(currentUser());
+        assignments.save(a);
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasAuthority('SHIFT_MANAGE')")
+    public void deleteShift(long id) {
+        ShiftAssignment a = requireEditableShift(id, "xóa");
+        assignments.delete(a);
+    }
+
+    private ShiftAssignment requireEditableShift(long id, String action) {
+        ShiftAssignment a = assignments.findDetailById(id)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy phân ca " + id));
+        if (attendance.existsByAssignment_Id(id)) {
+            throw new BusinessException("Không thể " + action + " ca đã vào / đã chấm công.");
+        }
+        if (!"SCHEDULED".equals(a.getStatus())) {
+            throw new BusinessException("Không thể " + action + " ca đã kết thúc hoặc không còn ở trạng thái chờ.");
+        }
+        if (handovers.existsByAssignment_Id(id)
+                || orders.existsByShiftAssignment_Id(id)
+                || assignments.hasLeaveRequest(id)) {
+            throw new BusinessException("Không thể " + action + " ca đã phát sinh bàn giao, đơn hàng hoặc đơn nghỉ phép.");
+        }
+        return a;
+    }
+
+    private AppUser resolveActiveStaff(Long userId) {
+        AppUser staff = users.findByIdAndDeletedAtIsNull(userId)
                 .orElseThrow(() -> new BusinessException("Nhân viên không tồn tại."));
         if (!staff.isActive())
             throw new BusinessException("Tài khoản " + staff.getUsername() + " đang bị khóa.");
-        ShiftTemplate t = templates.findById(cmd.templateId())
+        return staff;
+    }
+
+    private ShiftTemplate resolveActiveTemplate(Long templateId) {
+        return templates.findById(templateId)
                 .filter(ShiftTemplate::isActive)
                 .orElseThrow(() -> new BusinessException("Mẫu ca không tồn tại hoặc đã ngừng dùng."));
-        Branch branch = resolveBranch(cmd.branchId());
+    }
+
+    private Branch resolveRequiredBranch(Long branchId) {
+        Branch branch = resolveBranch(branchId);
         if (branch == null)
             throw new BusinessException("Vui lòng chọn chi nhánh.");
+        return branch;
+    }
 
-        for (ShiftAssignment other : assignments.findByStaff_IdAndWorkDateAndStatusNot(staff.getId(), cmd.workDate(),
+    private void ensureNoShiftConflict(AppUser staff, ShiftTemplate t, LocalDate workDate, Long excludeId) {
+        boolean duplicateKey = excludeId == null
+                ? assignments.existsByStaff_IdAndWorkDateAndShiftTemplate_Id(staff.getId(), workDate, t.getId())
+                : assignments.existsByStaff_IdAndWorkDateAndShiftTemplate_IdAndIdNot(
+                        staff.getId(), workDate, t.getId(), excludeId);
+        if (duplicateKey) {
+            throw new BusinessException(staff.getFullName() + " đã được phân ca " + t.getName() + " ngày này.");
+        }
+        for (ShiftAssignment other : assignments.findByStaff_IdAndWorkDateAndStatusNot(staff.getId(), workDate,
                 "CANCELLED")) {
+            if (excludeId != null && excludeId.equals(other.getId())) {
+                continue;
+            }
             ShiftTemplate o = other.getShiftTemplate();
             if (o.getId().equals(t.getId())) {
                 throw new BusinessException(staff.getFullName() + " đã được phân ca " + t.getName() + " ngày này.");
@@ -233,14 +368,49 @@ class StaffServiceImpl implements StaffService {
                         "Ca " + t.getName() + " trùng giờ với ca " + o.getName() + " của " + staff.getFullName() + ".");
             }
         }
-        ShiftAssignment a = new ShiftAssignment();
-        a.setStaff(staff);
-        a.setShiftTemplate(t);
-        a.setBranch(branch);
-        a.setWorkDate(cmd.workDate());
-        a.setStatus("SCHEDULED");
-        a.setAssignedBy(currentUser());
-        assignments.save(a);
+    }
+
+    private static ShiftRow toShiftRow(ShiftAssignment a, Attendance rec,
+            boolean hasHandover, boolean hasOrder, boolean hasLeave) {
+        boolean hasAttendance = rec != null;
+        boolean checkedOut = rec != null && rec.getCheckOut() != null;
+        boolean checkedIn = rec != null && rec.getCheckIn() != null;
+        String statusCode;
+        String statusLabel;
+        if (checkedOut || "COMPLETED".equals(a.getStatus())) {
+            statusCode = "COMPLETED";
+            statusLabel = "Đã kết ca";
+        } else if (checkedIn || hasAttendance) {
+            statusCode = "CHECKED_IN";
+            statusLabel = "Đã vào ca";
+        } else if ("SCHEDULED".equals(a.getStatus())) {
+            statusCode = "SCHEDULED";
+            statusLabel = "Chưa vào ca";
+        } else if ("ABSENT".equals(a.getStatus())) {
+            statusCode = "ABSENT";
+            statusLabel = "Vắng mặt";
+        } else if ("CANCELLED".equals(a.getStatus())) {
+            statusCode = "CANCELLED";
+            statusLabel = "Đã hủy";
+        } else {
+            statusCode = a.getStatus();
+            statusLabel = a.getStatus();
+        }
+        boolean editable = "SCHEDULED".equals(a.getStatus())
+                && !hasAttendance && !hasHandover && !hasOrder && !hasLeave;
+        return new ShiftRow(
+                a.getId(),
+                a.getStaff().getId(),
+                a.getShiftTemplate().getId(),
+                a.getBranch().getId(),
+                a.getWorkDate().toString(),
+                a.getWorkDate().format(DMY),
+                a.getStaff().getFullName(),
+                a.getShiftTemplate().getName(),
+                a.getBranch().getName(),
+                statusLabel,
+                statusCode,
+                editable);
     }
 
     // ===================== Hỗ trợ =====================
