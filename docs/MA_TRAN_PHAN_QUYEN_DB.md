@@ -57,7 +57,7 @@ File sinh tu `04_bao_mat_ung_dung/02_cap_quyen_theo_vai_tro.sql`. Admin ung dung
 | serial_item | B | - | SIU | - | SIU | SIUD |
 | serial_status_history | B | - | SI | - | SIU | SIUD |
 | shift_assignment | E | - | S | S | S | SIUD |
-| shift_handover | E | - | SIU | - | - | SIUD |
+| shift_handover | E | - | SIU | SIU | SIU | SIUD |
 | shift_template | E | - | S | S | S | SIUD |
 | stock_hold | B | SIU | SIUD | - | SIUD | SIUD |
 | stock_transfer | B | - | - | - | SIU | SIUD |

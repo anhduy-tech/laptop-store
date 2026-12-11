@@ -16,6 +16,7 @@ public class SecurityConfig {
         @Order(1)
         SecurityFilterChain adminChain(HttpSecurity http) throws Exception {
                 http.securityMatcher("/admin/**")
+                                .csrf(csrf -> csrf.csrfTokenRepository(new PortalCsrfTokenRepository()))
                                 .authorizeHttpRequests(a -> a
                                                 .requestMatchers("/admin/login").permitAll()
                                                 .anyRequest().hasAuthority("ADMIN_ACCESS"))
@@ -34,6 +35,7 @@ public class SecurityConfig {
         @Order(2)
         SecurityFilterChain staffChain(HttpSecurity http) throws Exception {
                 http.securityMatcher("/staff/**")
+                                .csrf(csrf -> csrf.csrfTokenRepository(new PortalCsrfTokenRepository()))
                                 .authorizeHttpRequests(a -> a
                                                 .requestMatchers("/staff/login").permitAll()
                                                 .requestMatchers("/staff/attendance", "/staff/attendance/**")
@@ -57,7 +59,8 @@ public class SecurityConfig {
         @Bean
         @Order(3)
         SecurityFilterChain shopChain(HttpSecurity http) throws Exception {
-                http.authorizeHttpRequests(a -> a.anyRequest().permitAll());
+                http.csrf(csrf -> csrf.csrfTokenRepository(new PortalCsrfTokenRepository()))
+                                .authorizeHttpRequests(a -> a.anyRequest().permitAll());
                 return http.build();
         }
 

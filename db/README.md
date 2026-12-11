@@ -58,6 +58,12 @@ Sau đó chạy ứng dụng: `DB_PASSWORD=LapStore_2026` (mặc định đã đ
 
 Muốn chạy từng bước: `01_setup_moi_truong/00_chay_setup.sql` → `02_tao_bang/00_chay_tao_bang.sql` → `03_du_lieu/00_chay_du_lieu.sql` → `04_bao_mat_ung_dung/00_chay_bao_mat.sql`.
 
+Khi cập nhật quyền cho các role trên CSDL đã khởi tạo, chỉ cần chạy lại
+`01_khoi_tao/04_bao_mat_ung_dung/02_cap_quyen_theo_vai_tro.sql` trong SQL*Plus
+(sau khi chép phiên bản mới nhất của thư mục `db/` vào container). Script chỉ cấp quyền,
+không xóa hoặc nạp lại dữ liệu. Khởi động lại ứng dụng sau khi cập nhật quyền để các pool
+Oracle mở lại phiên với quyền mới.
+
 ## Quy ước tài khoản
 | Tài khoản | Vai trò | Mật khẩu mẫu |
 |---|---|---|

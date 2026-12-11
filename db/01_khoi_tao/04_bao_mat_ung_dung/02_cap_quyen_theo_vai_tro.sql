@@ -109,7 +109,7 @@ GRANT SELECT ON voucher_customer TO lap_r_sales;
 GRANT SELECT, INSERT, UPDATE ON voucher_redemption TO lap_r_sales;
 GRANT SELECT, INSERT, UPDATE ON warranty_claim TO lap_r_sales;
 
--- ===== lap_r_consult: Nhan vien tu van (cong 8082) (40 bang) =====
+-- ===== lap_r_consult: Nhan vien tu van (cong 8082) (41 bang) =====
 GRANT SELECT, INSERT ON ai_tool_call_log TO lap_r_consult;
 GRANT SELECT ON app_user TO lap_r_consult;
 GRANT SELECT, INSERT, UPDATE ON attendance TO lap_r_consult;
@@ -144,6 +144,7 @@ GRANT SELECT ON product_variant TO lap_r_consult;
 GRANT SELECT ON role TO lap_r_consult;
 GRANT SELECT ON role_permission TO lap_r_consult;
 GRANT SELECT ON shift_assignment TO lap_r_consult;
+GRANT SELECT, INSERT, UPDATE ON shift_handover TO lap_r_consult;
 GRANT SELECT ON shift_template TO lap_r_consult;
 GRANT SELECT ON system_setting TO lap_r_consult;
 GRANT SELECT, INSERT, UPDATE ON user_notification TO lap_r_consult;
@@ -151,7 +152,7 @@ GRANT SELECT ON user_role TO lap_r_consult;
 GRANT SELECT ON variant_attribute_value TO lap_r_consult;
 GRANT SELECT ON voucher TO lap_r_consult;
 
--- ===== lap_r_warehouse: Kho va khuyen mai (cong 8083) (51 bang) =====
+-- ===== lap_r_warehouse: Kho va khuyen mai (cong 8083) (52 bang) =====
 GRANT SELECT ON app_user TO lap_r_warehouse;
 GRANT SELECT, INSERT, UPDATE ON attendance TO lap_r_warehouse;
 GRANT SELECT, INSERT, UPDATE, DELETE ON attribute_definition TO lap_r_warehouse;
@@ -189,6 +190,7 @@ GRANT SELECT ON role_permission TO lap_r_warehouse;
 GRANT SELECT, INSERT, UPDATE ON serial_item TO lap_r_warehouse;
 GRANT SELECT, INSERT, UPDATE ON serial_status_history TO lap_r_warehouse;
 GRANT SELECT ON shift_assignment TO lap_r_warehouse;
+GRANT SELECT, INSERT, UPDATE ON shift_handover TO lap_r_warehouse;
 GRANT SELECT ON shift_template TO lap_r_warehouse;
 GRANT SELECT, INSERT, UPDATE, DELETE ON stock_hold TO lap_r_warehouse;
 GRANT SELECT, INSERT, UPDATE ON stock_transfer TO lap_r_warehouse;
