@@ -22,6 +22,10 @@ HOST rm -f /opt/oracle/oradata/dpdump/*.dmp /opt/oracle/oradata/dpdump/*.log
 PROMPT === 4. Don doi tuong thu nghiem neu con sot (TS_DEMO, LAP_DEMO, LAPSTORE_COPY...) ===
 ALTER SESSION SET CONTAINER = LAPTOP;
 BEGIN
+  FOR t IN (SELECT table_name FROM dba_tables WHERE owner = 'LAPSTORE' AND table_name = 'VARIANT_TS_DEMO') LOOP
+    EXECUTE IMMEDIATE 'DROP TABLE lapstore.variant_ts_demo PURGE';
+    DBMS_OUTPUT.PUT_LINE('Da xoa bang thu nghiem: LAPSTORE.VARIANT_TS_DEMO');
+  END LOOP;
   FOR u IN (SELECT username FROM dba_users WHERE username IN ('LAP_DEMO', 'LAPSTORE_COPY', 'LAP_NV1', 'LAP_A', 'LAP_B', 'LAP_C')) LOOP
     EXECUTE IMMEDIATE 'DROP USER ' || u.username || ' CASCADE';
     DBMS_OUTPUT.PUT_LINE('Da xoa user thu nghiem: ' || u.username);

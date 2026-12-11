@@ -3,7 +3,8 @@
 -- ============================================================
 SET ECHO ON
 SET LINESIZE 200 PAGESIZE 50 FEEDBACK ON VERIFY OFF TRIMSPOOL ON SQLBLANKLINES ON SERVEROUTPUT ON
-@@../_sys_laptop.sql
+CONNECT / AS SYSDBA
+ALTER SESSION SET CONTAINER = LAPTOP;
 COL directory_name FORMAT A12
 COL directory_path FORMAT A44
 HOST mkdir -p /opt/oracle/oradata/dpdump
