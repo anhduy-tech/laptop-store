@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.lapstore.common.exception.BusinessException;
 import com.lapstore.common.exception.NotFoundException;
 import com.lapstore.inventory.domain.SerialItem;
+import com.lapstore.inventory.domain.StockHold;
 import com.lapstore.sales.domain.CustomerOrder;
 import com.lapstore.sales.domain.OrderItem;
 import com.lapstore.sales.dto.OrderDetail;
@@ -127,8 +128,9 @@ class OrderQueryServiceImpl implements OrderQueryService {
     @PreAuthorize(SALES)
     public OrderDetail detail(long orderId) {
         CustomerOrder o = load(orderId);
-        Map<Long, List<String>> serials = serialsByItem(orderId);
-        List<OrderItemDetail> items = itemsOf(orderId).stream()
+        List<OrderItem> rawItems = itemsOf(orderId);
+        Map<Long, List<String>> serials = serialsByItem(orderId, rawItems);
+        List<OrderItemDetail> items = rawItems.stream()
                 .map(i -> new OrderItemDetail(i.getId(), nameOf(i), i.getUnitPrice().longValue(), i.getQuantity(),
                         serials.getOrDefault(i.getId(), List.of())))
                 .toList();
@@ -148,7 +150,7 @@ class OrderQueryServiceImpl implements OrderQueryService {
         if (!"COMPLETED".equals(o.getStatus()))
             throw new BusinessException("Chỉ xuất hóa đơn cho đơn đã hoàn tất.");
         List<OrderItem> items = itemsOf(orderId);
-        Map<Long, List<String>> serials = serialsByItem(orderId);
+        Map<Long, List<String>> serials = serialsByItem(orderId, items);
         try {
             BaseFont regular = font("fonts/DejaVuSans.ttf");
             BaseFont bold = font("fonts/DejaVuSans-Bold.ttf");
@@ -237,12 +239,39 @@ class OrderQueryServiceImpl implements OrderQueryService {
                 .getResultList();
     }
 
-    private Map<Long, List<String>> serialsByItem(Long orderId) {
+    private Map<Long, List<String>> serialsByItem(Long orderId, List<OrderItem> items) {
         Map<Long, List<String>> map = new LinkedHashMap<>();
         for (SerialItem s : em.createQuery("select s from SerialItem s join fetch s.orderItem oi "
                 + "where oi.order.id = :id order by s.serialNumber", SerialItem.class)
                 .setParameter("id", orderId).getResultList())
             map.computeIfAbsent(s.getOrderItem().getId(), k -> new ArrayList<>()).add(s.getSerialNumber());
+
+        List<StockHold> held = em.createQuery(
+                "select h from StockHold h join fetch h.serial s join fetch h.variant v left join fetch h.orderItem oi "
+                        + "where h.order.id = :id and h.holdType = 'SERIAL' and h.status = 'ACTIVE' "
+                        + "order by s.serialNumber",
+                StockHold.class).setParameter("id", orderId).getResultList();
+        for (StockHold h : held) {
+            String sn = h.getSerial().getSerialNumber();
+            Long itemId = h.getOrderItem() != null ? h.getOrderItem().getId() : null;
+            if (itemId == null) {
+                Long variantId = h.getVariant().getId();
+                OrderItem target = items.stream()
+                        .filter(it -> it.getVariant().getId().equals(variantId)
+                                && map.getOrDefault(it.getId(), List.of()).size() < it.getQuantity())
+                        .findFirst()
+                        .orElseGet(() -> items.stream()
+                                .filter(it -> it.getVariant().getId().equals(variantId))
+                                .findFirst().orElse(null));
+                if (target != null)
+                    itemId = target.getId();
+            }
+            if (itemId != null) {
+                List<String> list = map.computeIfAbsent(itemId, k -> new ArrayList<>());
+                if (!list.contains(sn))
+                    list.add(sn);
+            }
+        }
         return map;
     }
 
