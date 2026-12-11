@@ -14,4 +14,6 @@ COLUMN ts NEW_VALUE v_ts NOPRINT
 SELECT TO_CHAR(SYSDATE, 'YYYYMMDD_HH24MISS') AS ts FROM dual;
 
 PROMPT === Tao ban sao luu RMAN voi TAG = LAP_&v_ts ===
-HOST printf "CONFIGURE CONTROLFILE AUTOBACKUP ON;\nCONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/tmp/%%F';\nBACKUP INCREMENTAL LEVEL 0 PLUGGABLE DATABASE laptop TAG 'LAP_&v_ts' FORMAT '/tmp/laptop_&v_ts._%%U.bkp';\nBACKUP ARCHIVELOG ALL NOT BACKED UP 1 TIMES TAG 'ARCH_&v_ts' FORMAT '/tmp/laptop_arch_&v_ts._%%U.bkp';\nLIST BACKUP SUMMARY;\n" > /tmp/rman_ts_&v_ts..rman && rman target / cmdfile=/tmp/rman_ts_&v_ts..rman && rm -f /tmp/rman_ts_&v_ts..rman
+HOST printf "CONFIGURE CONTROLFILE AUTOBACKUP ON;\nCONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/tmp/%%F';\nBACKUP INCREMENTAL LEVEL 0 PLUGGABLE DATABASE laptop TAG 'LAP_&v_ts' FORMAT '/tmp/laptop_&v_ts._%%U.bkp';\nBACKUP ARCHIVELOG ALL NOT BACKED UP 1 TIMES TAG 'ARCH_&v_ts' FORMAT '/tmp/laptop_arch_&v_ts._%%U.bkp';\nLIST BACKUP SUMMARY;\n" > /tmp/rman_ts_&v_ts..rman
+HOST rman target / cmdfile=/tmp/rman_ts_&v_ts..rman
+HOST rm -f /tmp/rman_ts_&v_ts..rman
