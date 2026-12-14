@@ -1,7 +1,6 @@
 -- ============================================================
 -- 02_cap_quyen_theo_vai_tro.sql | GRANT quyen DML tren tung bang cho tung ROLE (file sinh tu dong tu ma tran quyen)
 -- Chay bang user LAPSTORE (chu so huu bang) SAU KHI da tao bang va nap du lieu.
--- Ma tran quyen o docs/MA_TRAN_PHAN_QUYEN_DB.md. Neu mot man hinh bao ORA-01031 / ORA-00942 thi bo sung GRANT o day.
 -- ============================================================
 SET ECHO OFF
 SET FEEDBACK OFF

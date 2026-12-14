@@ -20,8 +20,6 @@ spring:
         jdbc:
           time_zone: UTC
         default_schema: ${DB_SCHEMA:LAPSTORE}
-  # Flyway đã TẮT: CSDL được dựng bằng script trong thư mục db/ (xem db/README.md).
-  # Bản migration cũ được giữ ở db/legacy-flyway/ chỉ để tham khảo.
   flyway:
     enabled: false
   servlet:
@@ -75,8 +73,6 @@ app:
   ports: 8080,8081,8082,8083,8084
   db:
     routing:
-      # false: mọi cổng dùng chung tài khoản spring.datasource (như trước).
-      # true : mỗi cổng một tài khoản Oracle riêng, quyền tối thiểu (xem docs/BAO_MAT_DB_THEO_VAI_TRO.md).
       enabled: ${DB_ROUTING_ENABLED:true}
       url: ${spring.datasource.url}
       schema: ${DB_SCHEMA:LAPSTORE}
